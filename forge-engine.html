@@ -1,0 +1,4392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForgeEngine — 3D Game Engine</title>
+<style>
+/* ===== FORGE ENGINE - Main Editor Styles ===== */
+:root {
+  --bg-darkest: #0d0d1a;
+  --bg-dark: #1a1a2e;
+  --bg-mid: #222240;
+  --bg-light: #2a2a4a;
+  --bg-lighter: #353560;
+  --bg-hover: #3a3a65;
+  --border: #333355;
+  --border-light: #444470;
+  --text: #e0e0e0;
+  --text-dim: #888;
+  --text-bright: #fff;
+  --accent: #00d4ff;
+  --accent2: #7b2ff7;
+  --accent-green: #4caf50;
+  --accent-red: #f44336;
+  --accent-yellow: #ffeb3b;
+  --accent-orange: #ff9800;
+  --panel-width-left: 240px;
+  --panel-width-right: 300px;
+  --menubar-h: 32px;
+  --toolbar-w: 40px;
+  --statusbar-h: 22px;
+  --bottom-h: 200px;
+  --radius: 4px;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-dark); }
+::-webkit-scrollbar-thumb { background: var(--bg-lighter); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* ===== MENU BAR ===== */
+#menubar {
+  display: flex;
+  align-items: center;
+  height: var(--menubar-h);
+  background: var(--bg-darkest);
+  border-bottom: 1px solid var(--border);
+  padding: 0 8px;
+  user-select: none;
+  z-index: 1000;
+}
+.menu-logo {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent);
+  margin-right: 20px;
+  letter-spacing: 2px;
+}
+.menu-items { display: flex; gap: 2px; flex: 1; }
+.menu-item {
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: background 0.15s;
+}
+.menu-item:hover { background: var(--bg-light); }
+.menu-controls { display: flex; gap: 4px; }
+.menu-controls button {
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 28px;
+  height: 22px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 11px;
+  transition: all 0.15s;
+}
+.menu-controls button:hover:not(:disabled) { background: var(--bg-lighter); border-color: var(--accent); }
+.menu-controls button:disabled { opacity: 0.4; cursor: default; }
+#btn-play:hover:not(:disabled) { color: var(--accent-green); }
+#btn-stop:hover:not(:disabled) { color: var(--accent-red); }
+
+/* Dropdown */
+.dropdown-menu {
+  position: fixed;
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 180px;
+  padding: 4px 0;
+  z-index: 10000;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+}
+.dropdown-item {
+  padding: 6px 16px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dropdown-item:hover { background: var(--accent); color: #000; }
+.dropdown-item.disabled { opacity: 0.4; pointer-events: none; }
+.dropdown-sep { height: 1px; background: var(--border); margin: 4px 8px; }
+.dropdown-shortcut { font-size: 11px; opacity: 0.6; margin-left: 20px; }
+
+/* ===== TOOLBAR ===== */
+#toolbar {
+  position: fixed;
+  left: 0;
+  top: var(--menubar-h);
+  width: var(--toolbar-w);
+  bottom: var(--statusbar-h);
+  background: var(--bg-darkest);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  gap: 2px;
+  z-index: 100;
+}
+.tool-btn {
+  width: 30px;
+  height: 30px;
+  background: none;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.tool-btn:hover { color: var(--text); background: var(--bg-light); }
+.tool-btn.active { color: var(--accent); background: var(--bg-light); border-color: var(--accent); }
+.tool-sep { width: 20px; height: 1px; background: var(--border); margin: 4px 0; }
+
+/* ===== EDITOR LAYOUT ===== */
+#editor-layout {
+  position: fixed;
+  left: var(--toolbar-w);
+  top: var(--menubar-h);
+  right: 0;
+  bottom: var(--statusbar-h);
+  display: flex;
+  overflow: hidden;
+}
+
+/* ===== STATUS BAR ===== */
+#statusbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--statusbar-h);
+  background: var(--bg-darkest);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-size: 11px;
+  color: var(--text-dim);
+  z-index: 100;
+}
+/* ===== PANELS ===== */
+.panel {
+  background: var(--bg-dark);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#panel-left {
+  width: var(--panel-width-left);
+  min-width: 160px;
+  border-right: 1px solid var(--border);
+}
+#panel-right {
+  width: var(--panel-width-right);
+  min-width: 200px;
+  border-left: 1px solid var(--border);
+}
+#panel-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 300px;
+  overflow: hidden;
+}
+#panel-bottom {
+  height: var(--bottom-h);
+  min-height: 80px;
+  border-top: 1px solid var(--border);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  height: 28px;
+  min-height: 28px;
+  background: var(--bg-mid);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+.panel-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); }
+.panel-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 1px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 11px;
+  transition: all 0.15s;
+}
+.panel-btn:hover { background: var(--bg-lighter); border-color: var(--accent); color: var(--accent); }
+
+.panel-search {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-search input {
+  width: 100%;
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  font-size: 11px;
+  outline: none;
+}
+.panel-search input:focus { border-color: var(--accent); }
+
+.panel-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+/* Panel tabs */
+.panel-tabs { display: flex; gap: 2px; }
+.p-tab {
+  padding: 4px 12px;
+  font-size: 11px;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+.p-tab:hover { color: var(--text); }
+.p-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.panel-actions { display: flex; gap: 4px; }
+
+/* Resize handles */
+.resize-handle {
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 0.15s;
+  z-index: 10;
+}
+.resize-handle:hover, .resize-handle.active { background: var(--accent); }
+.resize-handle-h {
+  height: 4px;
+  cursor: row-resize;
+  background: transparent;
+  transition: background 0.15s;
+  z-index: 10;
+}
+.resize-handle-h:hover, .resize-handle-h.active { background: var(--accent); }
+
+/* ===== VIEWPORT ===== */
+#viewport-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: #111;
+  min-height: 200px;
+}
+#viewport-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: rgba(13,13,26,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  z-index: 10;
+  backdrop-filter: blur(4px);
+}
+.viewport-tabs { display: flex; gap: 2px; }
+.vp-tab {
+  padding: 3px 12px;
+  font-size: 11px;
+  background: none;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.vp-tab:hover { color: var(--text); }
+.vp-tab.active { color: var(--accent); border-color: var(--accent); background: rgba(0,212,255,0.1); }
+
+.viewport-options { display: flex; gap: 6px; }
+.viewport-options select {
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 10px;
+  padding: 2px 4px;
+  border-radius: var(--radius);
+  outline: none;
+}
+
+#viewport-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#viewport-info {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text-dim);
+  z-index: 10;
+  background: rgba(13,13,26,0.7);
+  padding: 2px 8px;
+  border-radius: var(--radius);
+}
+
+/* ===== HIERARCHY TREE ===== */
+.hierarchy-node {
+  padding: 3px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 2px;
+  user-select: none;
+  white-space: nowrap;
+}
+.hierarchy-node:hover { background: var(--bg-light); }
+.hierarchy-node.selected { background: var(--accent); color: #000; }
+.hierarchy-node .node-icon { font-size: 11px; opacity: 0.7; }
+.hierarchy-node .node-expand {
+  width: 14px;
+  font-size: 9px;
+  color: var(--text-dim);
+  cursor: pointer;
+  text-align: center;
+}
+.hierarchy-children { padding-left: 16px; }
+.hierarchy-children.collapsed { display: none; }
+
+/* ===== CONSOLE ===== */
+#console-output {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.console-line { display: flex; gap: 8px; border-bottom: 1px solid rgba(51,51,85,0.3); padding: 1px 0; }
+.console-line.log { color: var(--text); }
+.console-line.warn { color: var(--accent-yellow); }
+.console-line.error { color: var(--accent-red); }
+.console-line.info { color: var(--accent); }
+.console-time { color: var(--text-dim); font-size: 10px; min-width: 60px; }
+
+#console-input-row {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding: 4px 8px;
+  gap: 4px;
+}
+.console-prompt { color: var(--accent); font-family: monospace; font-size: 12px; }
+#console-input {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-family: monospace;
+  font-size: 11px;
+  outline: none;
+}
+
+/* ===== ASSETS PANEL ===== */
+#assets-toolbar {
+  padding: 4px 8px;
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+#assets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 4px;
+  padding: 8px;
+  overflow-y: auto;
+  flex: 1;
+}
+.asset-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.asset-item:hover { background: var(--bg-light); }
+.asset-item.selected { background: var(--accent); color: #000; }
+.asset-icon { font-size: 28px; margin-bottom: 4px; }
+.asset-name { font-size: 10px; text-align: center; word-break: break-all; max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===== SCRIPT EDITOR ===== */
+#scripts-toolbar {
+  padding: 4px 8px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+#scripts-list {
+  flex: 1;
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 3px 6px;
+  border-radius: var(--radius);
+  font-size: 11px;
+  outline: none;
+}
+#script-editor-container {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+.script-editor-fallback {
+  width: 100%;
+  height: 100%;
+  background: var(--bg-darkest);
+  color: var(--accent-green);
+  border: none;
+  padding: 12px;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 12px;
+  resize: none;
+  outline: none;
+}
+
+/* Tab content */
+.tab-content { display: none; flex-direction: column; }
+.tab-content.active-tab, .tab-content[style*="display:block"] { display: flex !important; }
+/* ===== INSPECTOR ===== */
+.inspector-empty {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 12px;
+  margin-top: 40px;
+}
+
+.inspector-section {
+  margin-bottom: 2px;
+}
+.inspector-section-header {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  background: var(--bg-mid);
+  cursor: pointer;
+  user-select: none;
+  font-size: 11px;
+  font-weight: 600;
+  gap: 6px;
+  border-radius: var(--radius);
+}
+.inspector-section-header:hover { background: var(--bg-light); }
+.inspector-section-header .section-icon { font-size: 12px; }
+.inspector-section-header .section-expand { font-size: 8px; color: var(--text-dim); transition: transform 0.15s; }
+.inspector-section-header .section-expand.open { transform: rotate(90deg); }
+.inspector-section-body {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.inspector-section-body.collapsed { display: none; }
+
+/* Inspector rows */
+.insp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+}
+.insp-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  min-width: 70px;
+  flex-shrink: 0;
+  user-select: none;
+}
+.insp-value {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+/* Input styles */
+.insp-input {
+  width: 100%;
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 3px 6px;
+  border-radius: var(--radius);
+  font-size: 11px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.insp-input:focus { border-color: var(--accent); }
+.insp-input.num {
+  width: 50px;
+  text-align: center;
+}
+.insp-input.vec-x { border-left: 2px solid var(--accent-red); }
+.insp-input.vec-y { border-left: 2px solid var(--accent-green); }
+.insp-input.vec-z { border-left: 2px solid var(--accent); }
+
+/* Checkbox */
+.insp-check {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Color input */
+.insp-color {
+  width: 32px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  padding: 0;
+  background: none;
+}
+
+/* Select */
+.insp-select {
+  width: 100%;
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 3px 6px;
+  border-radius: var(--radius);
+  font-size: 11px;
+  outline: none;
+}
+
+/* Range slider */
+.insp-range {
+  flex: 1;
+  accent-color: var(--accent);
+  height: 4px;
+}
+
+/* Add component button */
+.add-component-btn {
+  width: 100%;
+  padding: 8px;
+  margin-top: 8px;
+  background: var(--bg-mid);
+  border: 1px dashed var(--border);
+  color: var(--text-dim);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 11px;
+  transition: all 0.15s;
+}
+.add-component-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--bg-light);
+}
+
+/* Component remove button */
+.component-remove {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--accent-red);
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+.component-remove:hover { opacity: 1; }
+
+/* Name input at top */
+.inspector-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.inspector-active-check {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+}
+.inspector-name-input {
+  flex: 1;
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--text-bright);
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+.inspector-name-input:focus { border-color: var(--accent); }
+.inspector-tag-select {
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 3px 6px;
+  border-radius: var(--radius);
+  font-size: 10px;
+}
+/* ===== MODAL ===== */
+#modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50000;
+  backdrop-filter: blur(2px);
+}
+#modal-container {
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 360px;
+  max-width: 600px;
+  max-height: 80vh;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+}
+#modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-mid);
+  border-radius: 8px 8px 0 0;
+}
+#modal-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+#modal-close {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 18px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+#modal-close:hover { color: var(--accent-red); }
+#modal-body {
+  padding: 16px;
+  overflow-y: auto;
+}
+
+/* Modal form elements */
+.modal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.modal-label {
+  font-size: 12px;
+  color: var(--text-dim);
+  min-width: 80px;
+}
+.modal-input {
+  flex: 1;
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  outline: none;
+}
+.modal-input:focus { border-color: var(--accent); }
+.modal-btn {
+  padding: 6px 16px;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.modal-btn:hover { opacity: 0.85; }
+.modal-btn.secondary {
+  background: var(--bg-lighter);
+  color: var(--text);
+}
+
+/* Component picker grid */
+.component-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.component-pick-item {
+  padding: 10px;
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.component-pick-item:hover {
+  border-color: var(--accent);
+  background: var(--bg-light);
+}
+.component-pick-item .cpi-icon { font-size: 20px; margin-bottom: 4px; }
+.component-pick-item .cpi-name { font-size: 11px; color: var(--text); }
+.component-pick-item .cpi-desc { font-size: 9px; color: var(--text-dim); margin-top: 2px; }
+
+/* Plugin manager */
+.plugin-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 6px;
+}
+.plugin-info { flex: 1; }
+.plugin-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.plugin-desc { font-size: 10px; color: var(--text-dim); }
+.plugin-toggle {
+  background: var(--bg-lighter);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 3px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 10px;
+}
+.plugin-toggle.enabled { background: var(--accent); color: #000; border-color: var(--accent); }
+
+/* Critical inline styles */
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; overflow:hidden; background:#1a1a2e; color:#e0e0e0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+#loading-screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#1a1a2e; z-index:99999; flex-direction:column; gap:16px; }
+#loading-screen h1 { font-size:28px; color:#00d4ff; letter-spacing:4px; }
+#loading-screen .bar { width:200px; height:3px; background:#333; border-radius:2px; overflow:hidden; }
+#loading-screen .bar-fill { width:0%; height:100%; background:linear-gradient(90deg,#00d4ff,#7b2ff7); transition:width 0.3s; }
+</style>
+</head>
+<body>
+<div id="loading-screen">
+  <h1>FORGE ENGINE</h1>
+  <div class="bar"><div class="bar-fill" id="load-bar"></div></div>
+  <p id="load-status" style="color:#888;font-size:12px;">Initializing...</p>
+</div>
+
+<div id="app" style="display:none;">
+  <!-- Top Menu Bar -->
+  <div id="menubar">
+    <div class="menu-logo">⚡ FORGE</div>
+    <div class="menu-items">
+      <div class="menu-item" data-menu="file">File</div>
+      <div class="menu-item" data-menu="edit">Edit</div>
+      <div class="menu-item" data-menu="view">View</div>
+      <div class="menu-item" data-menu="gameobject">GameObject</div>
+      <div class="menu-item" data-menu="tools">Tools</div>
+      <div class="menu-item" data-menu="plugins">Plugins</div>
+      <div class="menu-item" data-menu="help">Help</div>
+    </div>
+    <div class="menu-controls">
+      <button id="btn-play" title="Play">▶</button>
+      <button id="btn-pause" title="Pause" disabled>⏸</button>
+      <button id="btn-stop" title="Stop" disabled>⏹</button>
+    </div>
+  </div>
+
+  <!-- Dropdown menus -->
+  <div id="dropdown-menu" class="dropdown-menu" style="display:none;"></div>
+
+  <!-- Toolbar -->
+  <div id="toolbar">
+    <button class="tool-btn active" data-tool="select" title="Select (Q)">
+      <svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 1l5 14 2-5 5-2L2 1z" fill="currentColor"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="move" title="Move (W)">
+      <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1v14M1 8h14M8 1l-2 2h4L8 1zM8 15l-2-2h4l-2 2zM1 8l2-2v4L1 8zM15 8l-2-2v4l2-2z" stroke="currentColor" fill="none" stroke-width="1.2"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="rotate" title="Rotate (E)">
+      <svg width="16" height="16" viewBox="0 0 16 16"><path d="M12 4a6 6 0 1 0 .5 7" stroke="currentColor" fill="none" stroke-width="1.5"/><path d="M13 1v4h-4" stroke="currentColor" fill="none" stroke-width="1.5"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="scale" title="Scale (R)">
+      <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="5" height="5" fill="currentColor"/><rect x="10" y="10" width="5" height="5" fill="currentColor"/><path d="M6 3.5h7v7" stroke="currentColor" fill="none" stroke-width="1.2"/></svg>
+    </button>
+    <div class="tool-sep"></div>
+    <button class="tool-btn" data-tool="grid-toggle" title="Toggle Grid">
+      <svg width="16" height="16" viewBox="0 0 16 16"><path d="M0 4h16M0 8h16M0 12h16M4 0v16M8 0v16M12 0v16" stroke="currentColor" stroke-width="0.5" fill="none"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="snap-toggle" title="Toggle Snap">
+      <svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 4h8v8H4z" stroke="currentColor" fill="none" stroke-width="1.2"/><circle cx="4" cy="4" r="1.5" fill="currentColor"/><circle cx="12" cy="4" r="1.5" fill="currentColor"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+    </button>
+  </div>
+
+  <!-- Main Editor Layout -->
+  <div id="editor-layout">
+    <!-- Left Panel: Hierarchy -->
+    <div id="panel-left" class="panel" data-panel="hierarchy">
+      <div class="panel-header">
+        <span class="panel-title">Hierarchy</span>
+        <button class="panel-btn" id="hierarchy-add" title="Add GameObject">+</button>
+      </div>
+      <div class="panel-search">
+        <input type="text" placeholder="Search..." id="hierarchy-search">
+      </div>
+      <div class="panel-content" id="hierarchy-tree"></div>
+    </div>
+
+    <div class="resize-handle" data-resize="left"></div>
+
+    <!-- Center: Viewport + Bottom -->
+    <div id="panel-center">
+      <div id="viewport-container">
+        <div id="viewport-header">
+          <div class="viewport-tabs">
+            <button class="vp-tab active" data-view="scene">Scene</button>
+            <button class="vp-tab" data-view="game">Game</button>
+          </div>
+          <div class="viewport-options">
+            <select id="vp-shading">
+              <option value="default">Shaded</option>
+              <option value="wireframe">Wireframe</option>
+              <option value="unlit">Unlit</option>
+            </select>
+            <select id="vp-camera">
+              <option value="perspective">Perspective</option>
+              <option value="top">Top</option>
+              <option value="front">Front</option>
+              <option value="right">Right</option>
+            </select>
+          </div>
+        </div>
+        <canvas id="viewport-canvas"></canvas>
+        <div id="viewport-gizmo"></div>
+        <div id="viewport-info">
+          <span id="vp-fps">0 FPS</span>
+          <span id="vp-tris">0 tris</span>
+          <span id="vp-objects">0 objects</span>
+        </div>
+      </div>
+      <div class="resize-handle-h" data-resize="bottom"></div>
+      <!-- Bottom Panel -->
+      <div id="panel-bottom" class="panel">
+        <div class="panel-header">
+          <div class="panel-tabs">
+            <button class="p-tab active" data-tab="console">Console</button>
+            <button class="p-tab" data-tab="assets">Assets</button>
+            <button class="p-tab" data-tab="scripts">Scripts</button>
+          </div>
+          <div class="panel-actions">
+            <button class="panel-btn" id="console-clear" title="Clear">🗑</button>
+          </div>
+        </div>
+        <div class="panel-content tab-content" id="tab-console" style="display:block;">
+          <div id="console-output"></div>
+          <div id="console-input-row">
+            <span class="console-prompt">&gt;</span>
+            <input type="text" id="console-input" placeholder="Enter command...">
+          </div>
+        </div>
+        <div class="panel-content tab-content" id="tab-assets" style="display:none;">
+          <div id="assets-toolbar">
+            <button class="panel-btn" id="assets-import">Import</button>
+            <button class="panel-btn" id="assets-folder">New Folder</button>
+            <input type="file" id="assets-file-input" multiple style="display:none;">
+          </div>
+          <div id="assets-grid"></div>
+        </div>
+        <div class="panel-content tab-content" id="tab-scripts" style="display:none;">
+          <div id="scripts-toolbar">
+            <button class="panel-btn" id="scripts-new">New Script</button>
+            <select id="scripts-list"></select>
+          </div>
+          <div id="script-editor-container"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="resize-handle" data-resize="right"></div>
+
+    <!-- Right Panel: Inspector -->
+    <div id="panel-right" class="panel" data-panel="inspector">
+      <div class="panel-header">
+        <span class="panel-title">Inspector</span>
+      </div>
+      <div class="panel-content" id="inspector-content">
+        <div class="inspector-empty">Select a GameObject</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div id="statusbar">
+    <span id="status-left">Ready</span>
+    <span id="status-right">ForgeEngine v0.1.0</span>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay" style="display:none;">
+  <div id="modal-container">
+    <div id="modal-header">
+      <span id="modal-title"></span>
+      <button id="modal-close">&times;</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+<div id="plugin-container" style="display:none;"></div>
+
+<script>
+/* ===== FORGE ENGINE — Utilities ===== */
+window.FORGE = window.FORGE || {};
+
+FORGE.Utils = {
+  uid: () => Math.random().toString(36).substr(2, 9),
+  
+  clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
+  
+  lerp: (a, b, t) => a + (b - a) * t,
+  
+  degToRad: (d) => d * Math.PI / 180,
+  
+  radToDeg: (r) => r * 180 / Math.PI,
+  
+  deepClone: (obj) => JSON.parse(JSON.stringify(obj)),
+  
+  throttle: (fn, ms) => {
+    let last = 0;
+    return (...args) => {
+      const now = Date.now();
+      if (now - last >= ms) { last = now; fn(...args); }
+    };
+  },
+  
+  debounce: (fn, ms) => {
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+  },
+  
+  el: (tag, attrs = {}, children = []) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') e.className = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === 'text') e.textContent = v;
+      else if (k === 'html') e.innerHTML = v;
+      else e.setAttribute(k, v);
+    }
+    children.forEach(c => {
+      if (typeof c === 'string') e.appendChild(document.createTextNode(c));
+      else if (c) e.appendChild(c);
+    });
+    return e;
+  },
+  
+  $(sel) { return document.querySelector(sel); },
+  $$(sel) { return document.querySelectorAll(sel); },
+};
+
+/* ===== FORGE ENGINE — Event Bus ===== */
+FORGE.Events = {
+  _listeners: {},
+  
+  on(event, fn, context) {
+    if (!this._listeners[event]) this._listeners[event] = [];
+    this._listeners[event].push({ fn, context });
+  },
+  
+  off(event, fn) {
+    if (!this._listeners[event]) return;
+    this._listeners[event] = this._listeners[event].filter(l => l.fn !== fn);
+  },
+  
+  emit(event, ...args) {
+    if (!this._listeners[event]) return;
+    for (const l of this._listeners[event]) {
+      l.fn.apply(l.context || null, args);
+    }
+  },
+  
+  once(event, fn, context) {
+    const wrapper = (...args) => {
+      this.off(event, wrapper);
+      fn.apply(context || null, args);
+    };
+    this.on(event, wrapper, context);
+  }
+};
+
+// Common events:
+// scene:changed, scene:loaded, scene:saved
+// selection:changed (entity)
+// gameobject:added (entity), gameobject:removed (id)
+// component:added (entity, compName), component:removed (entity, compName)
+// play:start, play:pause, play:stop
+// tool:changed (toolName)
+// console:log (type, message)
+// plugin:loaded (pluginInfo)
+// viewport:resize
+// project:new, project:save, project:load
+
+/* ===== FORGE ENGINE — Scene Graph / ECS ===== */
+
+// ---- Component Definitions ----
+FORGE.ComponentDefs = {
+  Transform: {
+    icon: '📐',
+    description: 'Position, rotation, scale',
+    default: () => ({
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 }
+    })
+  },
+  MeshRenderer: {
+    icon: '🧊',
+    description: '3D mesh rendering',
+    default: () => ({
+      meshType: 'box',       // box, sphere, cylinder, plane, cone, torus, custom
+      material: 'standard',  // standard, basic, phong, physical
+      color: '#4488ff',
+      wireframe: false,
+      castShadow: true,
+      receiveShadow: true,
+      visible: true
+    })
+  },
+  Light: {
+    icon: '💡',
+    description: 'Light source',
+    default: () => ({
+      type: 'point',        // point, directional, spot, ambient, hemisphere
+      color: '#ffffff',
+      intensity: 1,
+      distance: 0,
+      decay: 2,
+      castShadow: true,
+      angle: Math.PI / 6,
+      penumbra: 0.1,
+      groundColor: '#444444'
+    })
+  },
+  Camera: {
+    icon: '📷',
+    description: 'Camera component',
+    default: () => ({
+      type: 'perspective',   // perspective, orthographic
+      fov: 60,
+      near: 0.1,
+      far: 1000,
+      orthoSize: 10
+    })
+  },
+  Script: {
+    icon: '📜',
+    description: 'Custom script',
+    default: () => ({
+      scriptName: '',
+      properties: {}
+    })
+  },
+  Rigidbody: {
+    icon: '🏋️',
+    description: 'Physics body',
+    default: () => ({
+      type: 'dynamic',      // dynamic, static, kinematic
+      mass: 1,
+      friction: 0.5,
+      restitution: 0.3,
+      useGravity: true
+    })
+  },
+  Collider: {
+    icon: '🔲',
+    description: 'Physics collider',
+    default: () => ({
+      type: 'box',          // box, sphere, capsule, mesh
+      isTrigger: false,
+      size: { x: 1, y: 1, z: 1 },
+      radius: 0.5,
+      height: 2
+    })
+  },
+  AudioSource: {
+    icon: '🔊',
+    description: 'Audio playback',
+    default: () => ({
+      clip: '',
+      volume: 1,
+      loop: false,
+      playOnAwake: false,
+      spatial: true,
+      minDistance: 1,
+      maxDistance: 100
+    })
+  },
+  ParticleSystem: {
+    icon: '✨',
+    description: 'Particle effects',
+    default: () => ({
+      maxParticles: 100,
+      emissionRate: 10,
+      lifetime: 2,
+      speed: 1,
+      size: 0.1,
+      color: '#ff8800',
+      gravity: -1,
+      shape: 'sphere'
+    })
+  },
+  Animator: {
+    icon: '🎬',
+    description: 'Animation controller',
+    default: () => ({
+      animations: [],
+      currentAnim: '',
+      speed: 1,
+      loop: true
+    })
+  }
+};
+
+// ---- Entity (GameObject) ----
+class Entity {
+  constructor(name = 'GameObject', id = null) {
+    this.id = id || FORGE.Utils.uid();
+    this.name = name;
+    this.active = true;
+    this.tag = 'Untagged';
+    this.layer = 'Default';
+    this.components = {};
+    this.children = [];
+    this.parent = null;
+    this._threeObj = null; // Reference to Three.js object
+    
+    // Always has a transform
+    this.addComponent('Transform');
+  }
+  
+  addComponent(name) {
+    if (this.components[name] && name !== 'Script') return this.components[name];
+    const def = FORGE.ComponentDefs[name];
+    if (!def) { console.warn(`Unknown component: ${name}`); return null; }
+    const data = def.default();
+    
+    if (name === 'Script') {
+      // Allow multiple scripts
+      if (!this.components.Scripts) this.components.Scripts = [];
+      const scriptComp = { _type: 'Script', ...data, _id: FORGE.Utils.uid() };
+      this.components.Scripts.push(scriptComp);
+      FORGE.Events.emit('component:added', this, 'Script');
+      return scriptComp;
+    }
+    
+    this.components[name] = { _type: name, ...data };
+    FORGE.Events.emit('component:added', this, name);
+    return this.components[name];
+  }
+  
+  removeComponent(name, scriptId) {
+    if (name === 'Transform') return; // Can't remove transform
+    if (name === 'Script' && scriptId) {
+      if (this.components.Scripts) {
+        this.components.Scripts = this.components.Scripts.filter(s => s._id !== scriptId);
+      }
+    } else {
+      delete this.components[name];
+    }
+    FORGE.Events.emit('component:removed', this, name);
+  }
+  
+  getComponent(name) {
+    return this.components[name] || null;
+  }
+  
+  hasComponent(name) {
+    if (name === 'Script') return this.components.Scripts && this.components.Scripts.length > 0;
+    return !!this.components[name];
+  }
+  
+  addChild(entity) {
+    entity.parent = this;
+    this.children.push(entity);
+    FORGE.Events.emit('scene:changed');
+  }
+  
+  removeChild(entity) {
+    this.children = this.children.filter(c => c.id !== entity.id);
+    entity.parent = null;
+    FORGE.Events.emit('scene:changed');
+  }
+  
+  serialize() {
+    return {
+      id: this.id,
+      name: this.name,
+      active: this.active,
+      tag: this.tag,
+      layer: this.layer,
+      components: FORGE.Utils.deepClone(this.components),
+      children: this.children.map(c => c.serialize())
+    };
+  }
+  
+  static deserialize(data) {
+    const e = new Entity(data.name, data.id);
+    e.active = data.active;
+    e.tag = data.tag || 'Untagged';
+    e.layer = data.layer || 'Default';
+    // Remove default transform, apply saved components
+    e.components = {};
+    for (const [k, v] of Object.entries(data.components)) {
+      e.components[k] = FORGE.Utils.deepClone(v);
+    }
+    if (data.children) {
+      for (const cd of data.children) {
+        const child = Entity.deserialize(cd);
+        e.addChild(child);
+      }
+    }
+    return e;
+  }
+}
+
+// ---- Scene ----
+class Scene {
+  constructor(name = 'Untitled Scene') {
+    this.name = name;
+    this.id = FORGE.Utils.uid();
+    this.entities = [];
+    this.settings = {
+      skyColor: '#1a1a2e',
+      ambientColor: '#404060',
+      ambientIntensity: 0.4,
+      fogEnabled: false,
+      fogColor: '#1a1a2e',
+      fogNear: 10,
+      fogFar: 100,
+      gravity: { x: 0, y: -9.81, z: 0 }
+    };
+  }
+  
+  addEntity(entity) {
+    this.entities.push(entity);
+    FORGE.Events.emit('gameobject:added', entity);
+    FORGE.Events.emit('scene:changed');
+    return entity;
+  }
+  
+  removeEntity(id) {
+    const remove = (list) => {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          const removed = list.splice(i, 1)[0];
+          FORGE.Events.emit('gameobject:removed', id);
+          FORGE.Events.emit('scene:changed');
+          return removed;
+        }
+        const found = remove(list[i].children);
+        if (found) return found;
+      }
+      return null;
+    };
+    return remove(this.entities);
+  }
+  
+  findEntity(id) {
+    const find = (list) => {
+      for (const e of list) {
+        if (e.id === id) return e;
+        const found = find(e.children);
+        if (found) return found;
+      }
+      return null;
+    };
+    return find(this.entities);
+  }
+  
+  getAllEntities() {
+    const all = [];
+    const collect = (list) => {
+      for (const e of list) {
+        all.push(e);
+        collect(e.children);
+      }
+    };
+    collect(this.entities);
+    return all;
+  }
+  
+  serialize() {
+    return {
+      name: this.name,
+      id: this.id,
+      settings: FORGE.Utils.deepClone(this.settings),
+      entities: this.entities.map(e => e.serialize())
+    };
+  }
+  
+  static deserialize(data) {
+    const scene = new Scene(data.name);
+    scene.id = data.id;
+    scene.settings = data.settings || scene.settings;
+    for (const ed of data.entities) {
+      scene.entities.push(Entity.deserialize(ed));
+    }
+    return scene;
+  }
+  
+  // Create a default scene with some objects
+  static createDefault() {
+    const scene = new Scene('Main Scene');
+    
+    // Camera
+    const cam = new Entity('Main Camera');
+    cam.addComponent('Camera');
+    cam.components.Transform.position = { x: 0, y: 3, z: 8 };
+    cam.components.Transform.rotation = { x: -15, y: 0, z: 0 };
+    scene.addEntity(cam);
+    
+    // Directional Light
+    const light = new Entity('Directional Light');
+    light.addComponent('Light');
+    light.components.Light.type = 'directional';
+    light.components.Light.intensity = 1.2;
+    light.components.Transform.position = { x: 5, y: 10, z: 5 };
+    light.components.Transform.rotation = { x: -45, y: 30, z: 0 };
+    scene.addEntity(light);
+    
+    // Ground plane
+    const ground = new Entity('Ground');
+    ground.addComponent('MeshRenderer');
+    ground.components.MeshRenderer.meshType = 'plane';
+    ground.components.MeshRenderer.color = '#3a5a3a';
+    ground.components.Transform.scale = { x: 20, y: 20, z: 1 };
+    ground.components.Transform.rotation = { x: -90, y: 0, z: 0 };
+    scene.addEntity(ground);
+    
+    // Cube
+    const cube = new Entity('Cube');
+    cube.addComponent('MeshRenderer');
+    cube.components.MeshRenderer.meshType = 'box';
+    cube.components.MeshRenderer.color = '#4488ff';
+    cube.components.Transform.position = { x: 0, y: 0.5, z: 0 };
+    scene.addEntity(cube);
+    
+    return scene;
+  }
+}
+
+FORGE.Entity = Entity;
+FORGE.Scene = Scene;
+
+// Current project state
+FORGE.Project = {
+  name: 'My Game',
+  scene: null,
+  scripts: {},    // name -> code
+  selectedEntity: null,
+  
+  select(entity) {
+    this.selectedEntity = entity;
+    FORGE.Events.emit('selection:changed', entity);
+  },
+  
+  deselect() {
+    this.selectedEntity = null;
+    FORGE.Events.emit('selection:changed', null);
+  },
+  
+  saveToJSON() {
+    return JSON.stringify({
+      name: this.name,
+      scene: this.scene ? this.scene.serialize() : null,
+      scripts: this.scripts
+    }, null, 2);
+  },
+  
+  loadFromJSON(json) {
+    try {
+      const data = JSON.parse(json);
+      this.name = data.name || 'My Game';
+      this.scripts = data.scripts || {};
+      if (data.scene) {
+        this.scene = Scene.deserialize(data.scene);
+      }
+      this.selectedEntity = null;
+      FORGE.Events.emit('scene:loaded');
+      FORGE.Events.emit('selection:changed', null);
+      return true;
+    } catch (e) {
+      console.error('Failed to load project:', e);
+      return false;
+    }
+  },
+  
+  saveToLocalStorage() {
+    try {
+      localStorage.setItem('forge_project', this.saveToJSON());
+      FORGE.Events.emit('console:log', 'info', 'Project saved.');
+      return true;
+    } catch (e) {
+      FORGE.Events.emit('console:log', 'error', 'Save failed: ' + e.message);
+      return false;
+    }
+  },
+  
+  loadFromLocalStorage() {
+    const data = localStorage.getItem('forge_project');
+    if (data) return this.loadFromJSON(data);
+    return false;
+  }
+};
+
+/* ===== FORGE ENGINE — 3D Renderer (Three.js) ===== */
+
+FORGE.Renderer = {
+  scene: null,
+  camera: null,
+  renderer: null,
+  orbitControls: null,
+  transformControls: null,
+  gridHelper: null,
+  raycaster: null,
+  mouse: null,
+  clock: null,
+  
+  _entityMap: new Map(), // entity.id -> THREE.Object3D
+  _objectToEntity: new Map(), // THREE.Object3D.uuid -> entity.id
+  _gizmoHelpers: [],
+  _lightHelpers: [],
+  _cameraHelpers: [],
+  
+  _frameCount: 0,
+  _fpsTime: 0,
+  _currentFps: 0,
+  _showGrid: true,
+  _snapEnabled: false,
+  _snapValue: 0.5,
+  _currentTool: 'select',
+  _isPlaying: false,
+  _viewMode: 'scene',
+  _shadingMode: 'default',
+  
+  async init(canvas) {
+    // Load Three.js from CDN
+    await this._loadThreeJS();
+    
+    const container = canvas.parentElement;
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    
+    // Scene
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#1e1e30');
+    
+    // Camera
+    this.camera = new THREE.PerspectiveCamera(60, w / h, 0.1, 2000);
+    this.camera.position.set(5, 5, 8);
+    this.camera.lookAt(0, 0, 0);
+    
+    // Renderer
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    this.renderer.setSize(w, h);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.2;
+    
+    // Grid
+    this.gridHelper = new THREE.GridHelper(40, 40, 0x444470, 0x333355);
+    this.scene.add(this.gridHelper);
+    
+    // Axes helper (small)
+    const axes = new THREE.AxesHelper(1);
+    axes.position.set(0, 0.001, 0);
+    this.scene.add(axes);
+    
+    // Ambient light (editor default)
+    this._editorAmbient = new THREE.AmbientLight(0x404060, 0.4);
+    this.scene.add(this._editorAmbient);
+    
+    // Raycaster
+    this.raycaster = new THREE.Raycaster();
+    this.mouse = new THREE.Vector2();
+    
+    // Clock
+    this.clock = new THREE.Clock();
+    
+    // Orbit controls
+    if (THREE.OrbitControls) {
+      this.orbitControls = new THREE.OrbitControls(this.camera, canvas);
+      this.orbitControls.enableDamping = true;
+      this.orbitControls.dampingFactor = 0.08;
+      this.orbitControls.target.set(0, 0, 0);
+    }
+    
+    // Transform controls
+    if (THREE.TransformControls) {
+      this.transformControls = new THREE.TransformControls(this.camera, canvas);
+      this.transformControls.setSize(0.8);
+      this.scene.add(this.transformControls);
+      
+      this.transformControls.addEventListener('dragging-changed', (e) => {
+        if (this.orbitControls) this.orbitControls.enabled = !e.value;
+      });
+      
+      this.transformControls.addEventListener('objectChange', () => {
+        this._syncTransformToEntity();
+      });
+    }
+    
+    // Click detection
+    canvas.addEventListener('pointerdown', (e) => this._onPointerDown(e));
+    
+    // Resize observer
+    this._resizeObserver = new ResizeObserver(() => this._onResize());
+    this._resizeObserver.observe(container);
+    
+    // Listen for scene changes
+    FORGE.Events.on('scene:loaded', () => this.rebuildScene());
+    FORGE.Events.on('scene:changed', () => this._debouncedRebuild());
+    FORGE.Events.on('selection:changed', (entity) => this._onSelectionChanged(entity));
+    FORGE.Events.on('tool:changed', (tool) => this._onToolChanged(tool));
+    FORGE.Events.on('component:added', () => this.rebuildScene());
+    FORGE.Events.on('component:removed', () => this.rebuildScene());
+    
+    this._debouncedRebuild = FORGE.Utils.debounce(() => this.rebuildScene(), 50);
+    
+    // Start render loop
+    this._animate();
+  },
+  
+  async _loadThreeJS() {
+    // Load Three.js + controls
+    const loadScript = (url) => new Promise((resolve, reject) => {
+      // check if already loaded
+      if (url.includes('three') && window.THREE) { resolve(); return; }
+      const s = document.createElement('script');
+      s.src = url;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    
+    const status = document.getElementById('load-status');
+    const bar = document.getElementById('load-bar');
+    
+    status.textContent = 'Loading Three.js...';
+    bar.style.width = '20%';
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js');
+    
+    status.textContent = 'Loading controls...';
+    bar.style.width = '50%';
+    // OrbitControls
+    await loadScript('https://cdn.jsdelivr.net/npm/three@0.152.0/examples/js/controls/OrbitControls.js');
+    
+    status.textContent = 'Loading transform gizmos...';
+    bar.style.width = '70%';
+    await loadScript('https://cdn.jsdelivr.net/npm/three@0.152.0/examples/js/controls/TransformControls.js');
+    
+    bar.style.width = '90%';
+    status.textContent = 'Ready!';
+  },
+  
+  _animate() {
+    requestAnimationFrame(() => this._animate());
+    
+    const dt = this.clock.getDelta();
+    
+    // FPS counter
+    this._frameCount++;
+    this._fpsTime += dt;
+    if (this._fpsTime >= 0.5) {
+      this._currentFps = Math.round(this._frameCount / this._fpsTime);
+      this._fpsTime = 0;
+      this._frameCount = 0;
+      const fpsEl = document.getElementById('vp-fps');
+      if (fpsEl) fpsEl.textContent = this._currentFps + ' FPS';
+    }
+    
+    // Update controls
+    if (this.orbitControls) this.orbitControls.update();
+    
+    // Run game scripts if playing
+    if (this._isPlaying) {
+      FORGE.Scripting.update(dt);
+    }
+    
+    // Render
+    this.renderer.render(this.scene, this.camera);
+  },
+  
+  _onResize() {
+    const container = this.renderer.domElement.parentElement;
+    if (!container) return;
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+    
+    FORGE.Events.emit('viewport:resize');
+  },
+  
+  _onPointerDown(e) {
+    if (this._currentTool !== 'select' && this.transformControls && this.transformControls.dragging) return;
+    
+    const canvas = this.renderer.domElement;
+    const rect = canvas.getBoundingClientRect();
+    this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    
+    // Get all selectable objects (exclude grid, helpers, gizmos)
+    const selectables = [];
+    this._entityMap.forEach((obj, entityId) => {
+      obj.traverse(child => {
+        if (child.isMesh) selectables.push(child);
+      });
+    });
+    
+    const intersects = this.raycaster.intersectObjects(selectables, false);
+    
+    if (intersects.length > 0) {
+      // Find which entity this mesh belongs to
+      let obj = intersects[0].object;
+      while (obj) {
+        if (obj.userData.entityId) {
+          const entity = FORGE.Project.scene.findEntity(obj.userData.entityId);
+          if (entity) {
+            FORGE.Project.select(entity);
+            return;
+          }
+        }
+        obj = obj.parent;
+      }
+    } else {
+      // Clicked empty space — only deselect if it's a left-click without dragging intent
+      if (e.button === 0 && !e.shiftKey) {
+        FORGE.Project.deselect();
+      }
+    }
+  },
+  
+  _onSelectionChanged(entity) {
+    if (this.transformControls) {
+      if (entity && this._entityMap.has(entity.id)) {
+        const obj = this._entityMap.get(entity.id);
+        this.transformControls.attach(obj);
+      } else {
+        this.transformControls.detach();
+      }
+    }
+    
+    // Highlight
+    this._entityMap.forEach((obj, id) => {
+      obj.traverse(child => {
+        if (child.isMesh && child._origMaterial) {
+          child.material = child._origMaterial;
+        }
+      });
+    });
+    
+    if (entity && this._entityMap.has(entity.id)) {
+      const obj = this._entityMap.get(entity.id);
+      obj.traverse(child => {
+        if (child.isMesh) {
+          child._origMaterial = child.material;
+          child.material = child.material.clone();
+          child.material.emissive = new THREE.Color(0x003355);
+          child.material.emissiveIntensity = 0.3;
+        }
+      });
+    }
+  },
+  
+  _onToolChanged(tool) {
+    this._currentTool = tool;
+    if (this.transformControls) {
+      switch (tool) {
+        case 'move': this.transformControls.setMode('translate'); break;
+        case 'rotate': this.transformControls.setMode('rotate'); break;
+        case 'scale': this.transformControls.setMode('scale'); break;
+        case 'select': this.transformControls.setMode('translate'); break;
+      }
+      if (this._snapEnabled) {
+        this.transformControls.setTranslationSnap(this._snapValue);
+        this.transformControls.setRotationSnap(FORGE.Utils.degToRad(15));
+        this.transformControls.setScaleSnap(0.25);
+      } else {
+        this.transformControls.setTranslationSnap(null);
+        this.transformControls.setRotationSnap(null);
+        this.transformControls.setScaleSnap(null);
+      }
+    }
+  },
+  
+  _syncTransformToEntity() {
+    const entity = FORGE.Project.selectedEntity;
+    if (!entity) return;
+    const obj = this._entityMap.get(entity.id);
+    if (!obj) return;
+    
+    const t = entity.components.Transform;
+    t.position.x = parseFloat(obj.position.x.toFixed(4));
+    t.position.y = parseFloat(obj.position.y.toFixed(4));
+    t.position.z = parseFloat(obj.position.z.toFixed(4));
+    t.rotation.x = parseFloat(FORGE.Utils.radToDeg(obj.rotation.x).toFixed(2));
+    t.rotation.y = parseFloat(FORGE.Utils.radToDeg(obj.rotation.y).toFixed(2));
+    t.rotation.z = parseFloat(FORGE.Utils.radToDeg(obj.rotation.z).toFixed(2));
+    t.scale.x = parseFloat(obj.scale.x.toFixed(4));
+    t.scale.y = parseFloat(obj.scale.y.toFixed(4));
+    t.scale.z = parseFloat(obj.scale.z.toFixed(4));
+    
+    // Update inspector without rebuilding scene
+    FORGE.Events.emit('selection:changed', entity);
+  },
+  
+  toggleGrid() {
+    this._showGrid = !this._showGrid;
+    if (this.gridHelper) this.gridHelper.visible = this._showGrid;
+  },
+  
+  toggleSnap() {
+    this._snapEnabled = !this._snapEnabled;
+    this._onToolChanged(this._currentTool);
+    FORGE.Events.emit('console:log', 'info', `Snap: ${this._snapEnabled ? 'ON' : 'OFF'}`);
+  },
+  
+  setViewCamera(view) {
+    const d = 15;
+    switch (view) {
+      case 'perspective':
+        this.camera.position.set(5, 5, 8);
+        if (this.orbitControls) this.orbitControls.target.set(0, 0, 0);
+        break;
+      case 'top':
+        this.camera.position.set(0, d, 0.01);
+        if (this.orbitControls) this.orbitControls.target.set(0, 0, 0);
+        break;
+      case 'front':
+        this.camera.position.set(0, 2, d);
+        if (this.orbitControls) this.orbitControls.target.set(0, 2, 0);
+        break;
+      case 'right':
+        this.camera.position.set(d, 2, 0);
+        if (this.orbitControls) this.orbitControls.target.set(0, 2, 0);
+        break;
+    }
+    this.camera.lookAt(this.orbitControls ? this.orbitControls.target : new THREE.Vector3());
+  },
+  
+  setShadingMode(mode) {
+    this._shadingMode = mode;
+    this.rebuildScene();
+  },
+  
+  // ---- Build Three.js objects from scene entities ----
+  rebuildScene() {
+    if (!this.scene || !FORGE.Project.scene) return;
+    
+    // Remove old entity objects
+    this._entityMap.forEach((obj) => {
+      this.scene.remove(obj);
+      this._disposeObject(obj);
+    });
+    this._entityMap.clear();
+    this._objectToEntity.clear();
+    
+    // Remove old helpers
+    this._lightHelpers.forEach(h => this.scene.remove(h));
+    this._cameraHelpers.forEach(h => this.scene.remove(h));
+    this._lightHelpers = [];
+    this._cameraHelpers = [];
+    
+    // Update scene settings
+    const settings = FORGE.Project.scene.settings;
+    this.scene.background = new THREE.Color(settings.skyColor);
+    this._editorAmbient.color.set(settings.ambientColor);
+    this._editorAmbient.intensity = settings.ambientIntensity;
+    
+    if (settings.fogEnabled) {
+      this.scene.fog = new THREE.Fog(settings.fogColor, settings.fogNear, settings.fogFar);
+    } else {
+      this.scene.fog = null;
+    }
+    
+    // Build entities
+    const allEntities = FORGE.Project.scene.getAllEntities();
+    let triCount = 0;
+    
+    for (const entity of allEntities) {
+      const obj = this._buildEntityObject(entity);
+      if (obj) {
+        // Set parent in Three.js scene
+        if (entity.parent && this._entityMap.has(entity.parent.id)) {
+          this._entityMap.get(entity.parent.id).add(obj);
+        } else {
+          this.scene.add(obj);
+        }
+        this._entityMap.set(entity.id, obj);
+        this._objectToEntity.set(obj.uuid, entity.id);
+        entity._threeObj = obj;
+        
+        // Count tris
+        obj.traverse(child => {
+          if (child.isMesh && child.geometry) {
+            const idx = child.geometry.index;
+            triCount += idx ? idx.count / 3 : (child.geometry.attributes.position?.count || 0) / 3;
+          }
+        });
+      }
+    }
+    
+    // Update stats
+    const trisEl = document.getElementById('vp-tris');
+    const objEl = document.getElementById('vp-objects');
+    if (trisEl) trisEl.textContent = Math.round(triCount) + ' tris';
+    if (objEl) objEl.textContent = allEntities.length + ' objects';
+    
+    // Re-attach transform controls to selected
+    if (FORGE.Project.selectedEntity) {
+      this._onSelectionChanged(FORGE.Project.selectedEntity);
+    }
+  },
+  
+  _buildEntityObject(entity) {
+    const group = new THREE.Group();
+    group.name = entity.name;
+    group.userData.entityId = entity.id;
+    group.visible = entity.active;
+    
+    const t = entity.components.Transform;
+    if (t) {
+      group.position.set(t.position.x, t.position.y, t.position.z);
+      group.rotation.set(
+        FORGE.Utils.degToRad(t.rotation.x),
+        FORGE.Utils.degToRad(t.rotation.y),
+        FORGE.Utils.degToRad(t.rotation.z)
+      );
+      group.scale.set(t.scale.x, t.scale.y, t.scale.z);
+    }
+    
+    // MeshRenderer
+    const mr = entity.components.MeshRenderer;
+    if (mr) {
+      const geom = this._createGeometry(mr.meshType);
+      let mat;
+      
+      if (this._shadingMode === 'wireframe') {
+        mat = new THREE.MeshBasicMaterial({ color: mr.color, wireframe: true });
+      } else if (this._shadingMode === 'unlit') {
+        mat = new THREE.MeshBasicMaterial({ color: mr.color });
+      } else {
+        switch (mr.material) {
+          case 'basic':
+            mat = new THREE.MeshBasicMaterial({ color: mr.color });
+            break;
+          case 'phong':
+            mat = new THREE.MeshPhongMaterial({ color: mr.color });
+            break;
+          case 'physical':
+            mat = new THREE.MeshPhysicalMaterial({ color: mr.color, roughness: 0.4, metalness: 0.3 });
+            break;
+          default:
+            mat = new THREE.MeshStandardMaterial({ color: mr.color, roughness: 0.6, metalness: 0.1 });
+        }
+        mat.wireframe = mr.wireframe;
+      }
+      
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.castShadow = mr.castShadow;
+      mesh.receiveShadow = mr.receiveShadow;
+      mesh.visible = mr.visible;
+      mesh.userData.entityId = entity.id;
+      group.add(mesh);
+    }
+    
+    // Light
+    const lc = entity.components.Light;
+    if (lc) {
+      let light;
+      switch (lc.type) {
+        case 'directional':
+          light = new THREE.DirectionalLight(lc.color, lc.intensity);
+          light.castShadow = lc.castShadow;
+          light.shadow.mapSize.set(2048, 2048);
+          light.shadow.camera.near = 0.5;
+          light.shadow.camera.far = 50;
+          light.shadow.camera.left = -15;
+          light.shadow.camera.right = 15;
+          light.shadow.camera.top = 15;
+          light.shadow.camera.bottom = -15;
+          // Helper
+          const dh = new THREE.DirectionalLightHelper(light, 1);
+          this.scene.add(dh);
+          this._lightHelpers.push(dh);
+          break;
+        case 'spot':
+          light = new THREE.SpotLight(lc.color, lc.intensity, lc.distance, lc.angle, lc.penumbra, lc.decay);
+          light.castShadow = lc.castShadow;
+          break;
+        case 'ambient':
+          light = new THREE.AmbientLight(lc.color, lc.intensity);
+          break;
+        case 'hemisphere':
+          light = new THREE.HemisphereLight(lc.color, lc.groundColor, lc.intensity);
+          break;
+        default: // point
+          light = new THREE.PointLight(lc.color, lc.intensity, lc.distance, lc.decay);
+          light.castShadow = lc.castShadow;
+          const ph = new THREE.PointLightHelper(light, 0.3);
+          this.scene.add(ph);
+          this._lightHelpers.push(ph);
+      }
+      group.add(light);
+    }
+    
+    // Camera component (show helper in editor)
+    const cc = entity.components.Camera;
+    if (cc && this._viewMode === 'scene') {
+      const gameCam = new THREE.PerspectiveCamera(cc.fov, 16/9, cc.near, cc.far);
+      const ch = new THREE.CameraHelper(gameCam);
+      gameCam.updateProjectionMatrix();
+      group.add(gameCam);
+      this.scene.add(ch);
+      this._cameraHelpers.push(ch);
+    }
+    
+    return group;
+  },
+  
+  _createGeometry(type) {
+    switch (type) {
+      case 'sphere': return new THREE.SphereGeometry(0.5, 32, 16);
+      case 'cylinder': return new THREE.CylinderGeometry(0.5, 0.5, 1, 32);
+      case 'plane': return new THREE.PlaneGeometry(1, 1);
+      case 'cone': return new THREE.ConeGeometry(0.5, 1, 32);
+      case 'torus': return new THREE.TorusGeometry(0.4, 0.15, 16, 32);
+      case 'capsule':
+        if (THREE.CapsuleGeometry) return new THREE.CapsuleGeometry(0.3, 0.6, 8, 16);
+        return new THREE.SphereGeometry(0.5, 32, 16);
+      default: return new THREE.BoxGeometry(1, 1, 1); // box
+    }
+  },
+  
+  _disposeObject(obj) {
+    obj.traverse(child => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+        else child.material.dispose();
+      }
+    });
+  },
+  
+  // Focus on selected object
+  focusSelected() {
+    const entity = FORGE.Project.selectedEntity;
+    if (!entity || !this._entityMap.has(entity.id)) return;
+    const obj = this._entityMap.get(entity.id);
+    const box = new THREE.Box3().setFromObject(obj);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3()).length();
+    
+    if (this.orbitControls) {
+      this.orbitControls.target.copy(center);
+    }
+    this.camera.position.copy(center).add(new THREE.Vector3(size, size * 0.7, size));
+  }
+};
+
+/* ===== FORGE ENGINE — Input System ===== */
+
+FORGE.Input = {
+  keys: {},
+  keysDown: {},
+  keysUp: {},
+  mousePos: { x: 0, y: 0 },
+  mouseButtons: {},
+  _listeners: [],
+  
+  init() {
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      
+      this.keys[e.code] = true;
+      this.keysDown[e.code] = true;
+      
+      // Keyboard shortcuts
+      if (!e.ctrlKey && !e.metaKey) {
+        switch (e.code) {
+          case 'KeyQ': FORGE.Events.emit('tool:changed', 'select'); break;
+          case 'KeyW': FORGE.Events.emit('tool:changed', 'move'); break;
+          case 'KeyE': FORGE.Events.emit('tool:changed', 'rotate'); break;
+          case 'KeyR': FORGE.Events.emit('tool:changed', 'scale'); break;
+          case 'KeyF':
+            if (FORGE.Renderer) FORGE.Renderer.focusSelected();
+            break;
+          case 'Delete':
+          case 'Backspace':
+            if (FORGE.Project.selectedEntity) {
+              const id = FORGE.Project.selectedEntity.id;
+              FORGE.Project.deselect();
+              FORGE.Project.scene.removeEntity(id);
+            }
+            break;
+        }
+      }
+      
+      // Ctrl shortcuts
+      if (e.ctrlKey || e.metaKey) {
+        switch (e.code) {
+          case 'KeyS':
+            e.preventDefault();
+            FORGE.Project.saveToLocalStorage();
+            break;
+          case 'KeyZ':
+            e.preventDefault();
+            FORGE.Events.emit('console:log', 'info', 'Undo (not yet implemented)');
+            break;
+          case 'KeyD':
+            e.preventDefault();
+            if (FORGE.Project.selectedEntity) {
+              // Duplicate
+              const json = FORGE.Project.selectedEntity.serialize();
+              json.id = FORGE.Utils.uid();
+              json.name = json.name + ' (Copy)';
+              const dup = FORGE.Entity.deserialize(json);
+              FORGE.Project.scene.addEntity(dup);
+              FORGE.Project.select(dup);
+            }
+            break;
+        }
+      }
+    });
+    
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+      this.keysUp[e.code] = true;
+    });
+    
+    window.addEventListener('mousemove', (e) => {
+      this.mousePos.x = e.clientX;
+      this.mousePos.y = e.clientY;
+    });
+    
+    window.addEventListener('mousedown', (e) => { this.mouseButtons[e.button] = true; });
+    window.addEventListener('mouseup', (e) => { this.mouseButtons[e.button] = false; });
+  },
+  
+  // Called each frame to clear one-frame states
+  lateUpdate() {
+    this.keysDown = {};
+    this.keysUp = {};
+  },
+  
+  // API for game scripts
+  getKey(code) { return !!this.keys[code]; },
+  getKeyDown(code) { return !!this.keysDown[code]; },
+  getKeyUp(code) { return !!this.keysUp[code]; },
+  getMouseButton(btn) { return !!this.mouseButtons[btn]; }
+};
+
+/* ===== FORGE ENGINE — Asset Manager (IndexedDB) ===== */
+
+FORGE.Assets = {
+  db: null,
+  _cache: new Map(),
+  
+  async init() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('ForgeEngine_Assets', 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('assets')) {
+          db.createObjectStore('assets', { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = (e) => {
+        this.db = e.target.result;
+        resolve();
+      };
+      req.onerror = (e) => {
+        console.error('IndexedDB error:', e);
+        resolve(); // Don't block on DB failure
+      };
+    });
+  },
+  
+  async store(asset) {
+    // asset: { id, name, type, mimeType, data (ArrayBuffer or base64), size, folder }
+    if (!this.db) return;
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction('assets', 'readwrite');
+      tx.objectStore('assets').put(asset);
+      tx.oncomplete = () => {
+        this._cache.set(asset.id, asset);
+        FORGE.Events.emit('assets:changed');
+        resolve(asset);
+      };
+      tx.onerror = reject;
+    });
+  },
+  
+  async get(id) {
+    if (this._cache.has(id)) return this._cache.get(id);
+    if (!this.db) return null;
+    return new Promise((resolve) => {
+      const tx = this.db.transaction('assets', 'readonly');
+      const req = tx.objectStore('assets').get(id);
+      req.onsuccess = () => {
+        if (req.result) this._cache.set(id, req.result);
+        resolve(req.result || null);
+      };
+      req.onerror = () => resolve(null);
+    });
+  },
+  
+  async getAll() {
+    if (!this.db) return [];
+    return new Promise((resolve) => {
+      const tx = this.db.transaction('assets', 'readonly');
+      const req = tx.objectStore('assets').getAll();
+      req.onsuccess = () => {
+        for (const a of req.result) this._cache.set(a.id, a);
+        resolve(req.result);
+      };
+      req.onerror = () => resolve([]);
+    });
+  },
+  
+  async remove(id) {
+    if (!this.db) return;
+    return new Promise((resolve) => {
+      const tx = this.db.transaction('assets', 'readwrite');
+      tx.objectStore('assets').delete(id);
+      tx.oncomplete = () => {
+        this._cache.delete(id);
+        FORGE.Events.emit('assets:changed');
+        resolve();
+      };
+    });
+  },
+  
+  async importFile(file) {
+    const id = FORGE.Utils.uid();
+    const data = await file.arrayBuffer();
+    const type = this._getAssetType(file.type, file.name);
+    
+    const asset = {
+      id,
+      name: file.name,
+      type,
+      mimeType: file.type,
+      data: this._arrayBufferToBase64(data),
+      size: file.size,
+      folder: '/',
+      created: Date.now()
+    };
+    
+    await this.store(asset);
+    FORGE.Events.emit('console:log', 'info', `Imported: ${file.name} (${type})`);
+    return asset;
+  },
+  
+  _getAssetType(mime, name) {
+    if (mime.startsWith('image/')) return 'texture';
+    if (mime.startsWith('audio/')) return 'audio';
+    if (mime.startsWith('video/')) return 'video';
+    if (name.endsWith('.glb') || name.endsWith('.gltf') || name.endsWith('.obj') || name.endsWith('.fbx')) return 'model';
+    if (name.endsWith('.js')) return 'script';
+    if (name.endsWith('.json')) return 'data';
+    return 'other';
+  },
+  
+  _arrayBufferToBase64(buffer) {
+    let binary = '';
+    const bytes = new Uint8Array(buffer);
+    for (let i = 0; i < bytes.byteLength; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  },
+  
+  _base64ToArrayBuffer(base64) {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes.buffer;
+  },
+  
+  getAssetURL(asset) {
+    if (!asset || !asset.data) return null;
+    const buffer = this._base64ToArrayBuffer(asset.data);
+    const blob = new Blob([buffer], { type: asset.mimeType });
+    return URL.createObjectURL(blob);
+  },
+  
+  getIcon(type) {
+    const icons = {
+      texture: '🖼️',
+      audio: '🎵',
+      model: '🧊',
+      script: '📜',
+      data: '📄',
+      video: '🎬',
+      other: '📁'
+    };
+    return icons[type] || '📁';
+  }
+};
+
+/* ===== FORGE ENGINE — Scripting System ===== */
+
+FORGE.Scripting = {
+  _instances: new Map(), // entityId -> [scriptInstances]
+  _running: false,
+  
+  // Default script template
+  defaultTemplate: `// ForgeEngine Script
+// Available: this.entity, this.transform, this.scene
+// Input: FORGE.Input.getKey('KeyW'), etc.
+// Time: this.dt (delta time), this.time (total time)
+
+class MyScript {
+  // Called once when play starts
+  start() {
+    console.log('Started:', this.entity.name);
+  }
+  
+  // Called every frame
+  update(dt) {
+    // Example: rotate the object
+    // this.transform.rotation.y += 45 * dt;
+  }
+  
+  // Called when play stops
+  onDestroy() {
+  }
+}
+
+return MyScript;
+`,
+  
+  // Create a new script
+  createScript(name) {
+    if (!name) name = 'NewScript';
+    // Ensure unique name
+    let finalName = name;
+    let i = 1;
+    while (FORGE.Project.scripts[finalName]) {
+      finalName = name + i;
+      i++;
+    }
+    FORGE.Project.scripts[finalName] = this.defaultTemplate;
+    FORGE.Events.emit('scripts:changed');
+    return finalName;
+  },
+  
+  // Start all scripts (play mode)
+  startAll() {
+    this._instances.clear();
+    this._time = 0;
+    this._running = true;
+    
+    const entities = FORGE.Project.scene.getAllEntities();
+    for (const entity of entities) {
+      if (entity.components.Scripts) {
+        for (const scriptComp of entity.components.Scripts) {
+          if (!scriptComp.scriptName) continue;
+          const code = FORGE.Project.scripts[scriptComp.scriptName];
+          if (!code) continue;
+          
+          try {
+            const ScriptClass = new Function(code)();
+            const instance = new ScriptClass();
+            instance.entity = entity;
+            instance.transform = entity.components.Transform;
+            instance.scene = FORGE.Project.scene;
+            instance.dt = 0;
+            instance.time = 0;
+            
+            if (!this._instances.has(entity.id)) {
+              this._instances.set(entity.id, []);
+            }
+            this._instances.get(entity.id).push(instance);
+            
+            if (instance.start) instance.start();
+          } catch (e) {
+            FORGE.Events.emit('console:log', 'error', `Script error in ${scriptComp.scriptName}: ${e.message}`);
+          }
+        }
+      }
+    }
+    
+    FORGE.Events.emit('console:log', 'info', 'Play mode started');
+  },
+  
+  // Update all scripts
+  update(dt) {
+    if (!this._running) return;
+    this._time = (this._time || 0) + dt;
+    
+    this._instances.forEach((scripts, entityId) => {
+      for (const inst of scripts) {
+        inst.dt = dt;
+        inst.time = this._time;
+        try {
+          if (inst.update) inst.update(dt);
+          // Sync transform back to Three.js
+          const entity = FORGE.Project.scene.findEntity(entityId);
+          if (entity) {
+            const obj = FORGE.Renderer._entityMap.get(entityId);
+            if (obj && entity.components.Transform) {
+              const t = entity.components.Transform;
+              obj.position.set(t.position.x, t.position.y, t.position.z);
+              obj.rotation.set(
+                FORGE.Utils.degToRad(t.rotation.x),
+                FORGE.Utils.degToRad(t.rotation.y),
+                FORGE.Utils.degToRad(t.rotation.z)
+              );
+              obj.scale.set(t.scale.x, t.scale.y, t.scale.z);
+            }
+          }
+        } catch (e) {
+          FORGE.Events.emit('console:log', 'error', `Runtime error: ${e.message}`);
+          this._running = false;
+        }
+      }
+    });
+  },
+  
+  // Stop all scripts
+  stopAll() {
+    this._instances.forEach((scripts) => {
+      for (const inst of scripts) {
+        try {
+          if (inst.onDestroy) inst.onDestroy();
+        } catch (e) {}
+      }
+    });
+    this._instances.clear();
+    this._running = false;
+    FORGE.Events.emit('console:log', 'info', 'Play mode stopped');
+  }
+};
+
+/* ===== FORGE ENGINE — Plugin System ===== */
+
+FORGE.Plugins = {
+  _registered: {},  // pluginId -> { name, description, version, enabled, init, destroy, panel, menuItems }
+  _loaded: {},
+  
+  /**
+   * Register a plugin.
+   * 
+   * Plugin format:
+   * {
+   *   id: 'my-plugin',
+   *   name: 'My Plugin',
+   *   description: 'Does cool stuff',
+   *   version: '1.0.0',
+   *   
+   *   // Optional: add menu items under Tools or Plugins
+   *   menuItems: [
+   *     { label: 'Open My Tool', action: () => { ... } }
+   *   ],
+   *   
+   *   // Optional: add a panel/tool window
+   *   panel: {
+   *     title: 'My Tool',
+   *     icon: '🔧',
+   *     position: 'bottom', // 'bottom', 'modal', 'floating'
+   *     html: '<div>...</div>',
+   *     css: '...',
+   *     onMount: (container) => { ... },
+   *     onUnmount: (container) => { ... }
+   *   },
+   *   
+   *   // Optional: add component types
+   *   components: {
+   *     'MyComponent': {
+   *       icon: '🔧',
+   *       description: '...',
+   *       default: () => ({ myProp: 42 })
+   *     }
+   *   },
+   *   
+   *   // Lifecycle
+   *   init: () => { ... },
+   *   destroy: () => { ... },
+   *   update: (dt) => { ... }  // called each frame if playing
+   * }
+   */
+  register(plugin) {
+    if (!plugin.id) {
+      console.error('Plugin must have an id');
+      return;
+    }
+    
+    this._registered[plugin.id] = {
+      ...plugin,
+      enabled: false
+    };
+    
+    // Register custom components
+    if (plugin.components) {
+      for (const [name, def] of Object.entries(plugin.components)) {
+        FORGE.ComponentDefs[name] = def;
+      }
+    }
+    
+    FORGE.Events.emit('plugins:changed');
+    FORGE.Events.emit('console:log', 'info', `Plugin registered: ${plugin.name}`);
+  },
+  
+  enable(pluginId) {
+    const plugin = this._registered[pluginId];
+    if (!plugin) return;
+    
+    plugin.enabled = true;
+    
+    // Inject CSS if provided
+    if (plugin.panel && plugin.panel.css) {
+      const style = document.createElement('style');
+      style.id = `plugin-css-${pluginId}`;
+      style.textContent = plugin.panel.css;
+      document.head.appendChild(style);
+    }
+    
+    // Call init
+    try {
+      if (plugin.init) plugin.init();
+    } catch (e) {
+      FORGE.Events.emit('console:log', 'error', `Plugin init error (${plugin.name}): ${e.message}`);
+    }
+    
+    this._loaded[pluginId] = true;
+    FORGE.Events.emit('plugin:loaded', plugin);
+    FORGE.Events.emit('plugins:changed');
+  },
+  
+  disable(pluginId) {
+    const plugin = this._registered[pluginId];
+    if (!plugin) return;
+    
+    plugin.enabled = false;
+    
+    // Remove CSS
+    const style = document.getElementById(`plugin-css-${pluginId}`);
+    if (style) style.remove();
+    
+    // Call destroy
+    try {
+      if (plugin.destroy) plugin.destroy();
+    } catch (e) {}
+    
+    delete this._loaded[pluginId];
+    FORGE.Events.emit('plugins:changed');
+  },
+  
+  toggle(pluginId) {
+    const plugin = this._registered[pluginId];
+    if (!plugin) return;
+    if (plugin.enabled) this.disable(pluginId);
+    else this.enable(pluginId);
+  },
+  
+  // Load a plugin from a JS file (string of code)
+  loadFromCode(code) {
+    try {
+      const pluginFactory = new Function('FORGE', code);
+      pluginFactory(FORGE);
+    } catch (e) {
+      FORGE.Events.emit('console:log', 'error', `Plugin load error: ${e.message}`);
+    }
+  },
+  
+  // Load from URL
+  async loadFromURL(url) {
+    try {
+      const resp = await fetch(url);
+      const code = await resp.text();
+      this.loadFromCode(code);
+    } catch (e) {
+      FORGE.Events.emit('console:log', 'error', `Plugin fetch error: ${e.message}`);
+    }
+  },
+  
+  // Open plugin panel in modal
+  openPluginPanel(pluginId) {
+    const plugin = this._registered[pluginId];
+    if (!plugin || !plugin.panel) return;
+    
+    FORGE.Editor.showModal(plugin.panel.title, plugin.panel.html, (container) => {
+      if (plugin.panel.onMount) plugin.panel.onMount(container);
+    });
+  },
+  
+  getAll() {
+    return Object.values(this._registered);
+  }
+};
+
+/* ===== FORGE ENGINE — Physics Stub ===== */
+// Placeholder for physics - can be extended with cannon-es or ammo.js plugin
+
+FORGE.Physics = {
+  _enabled: false,
+  
+  init() {
+    // Physics engine would be loaded here
+    FORGE.Events.emit('console:log', 'info', 'Physics: Ready (basic mode)');
+  },
+  
+  update(dt) {
+    if (!this._enabled) return;
+    // Basic gravity simulation for entities with Rigidbody
+    const entities = FORGE.Project.scene ? FORGE.Project.scene.getAllEntities() : [];
+    for (const e of entities) {
+      const rb = e.getComponent('Rigidbody');
+      if (!rb || rb.type !== 'dynamic' || !rb.useGravity) continue;
+      
+      const t = e.components.Transform;
+      if (!e._velocity) e._velocity = { x: 0, y: 0, z: 0 };
+      
+      e._velocity.y += FORGE.Project.scene.settings.gravity.y * dt;
+      t.position.y += e._velocity.y * dt;
+      
+      // Simple ground collision
+      if (t.position.y < 0) {
+        t.position.y = 0;
+        e._velocity.y = -e._velocity.y * rb.restitution;
+        if (Math.abs(e._velocity.y) < 0.1) e._velocity.y = 0;
+      }
+    }
+  }
+};
+
+/* ===== FORGE ENGINE — Menu Bar ===== */
+
+FORGE.Menubar = {
+  _menus: {},
+  _openMenu: null,
+  
+  init() {
+    this._defineMenus();
+    
+    // Menu item clicks
+    document.querySelectorAll('.menu-item').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menuName = el.dataset.menu;
+        if (this._openMenu === menuName) {
+          this._closeMenu();
+        } else {
+          this._showMenu(menuName, el);
+        }
+      });
+    });
+    
+    // Close on click outside
+    document.addEventListener('click', () => this._closeMenu());
+    
+    // Play/Pause/Stop
+    document.getElementById('btn-play').addEventListener('click', () => this._play());
+    document.getElementById('btn-pause').addEventListener('click', () => this._pause());
+    document.getElementById('btn-stop').addEventListener('click', () => this._stop());
+  },
+  
+  _defineMenus() {
+    this._menus = {
+      file: [
+        { label: 'New Project', shortcut: '', action: () => this._newProject() },
+        { label: 'Open Project...', shortcut: '', action: () => this._openProject() },
+        { sep: true },
+        { label: 'Save', shortcut: 'Ctrl+S', action: () => FORGE.Project.saveToLocalStorage() },
+        { label: 'Save As File...', shortcut: '', action: () => this._saveAsFile() },
+        { sep: true },
+        { label: 'Import Asset...', shortcut: '', action: () => document.getElementById('assets-file-input').click() },
+      ],
+      edit: [
+        { label: 'Undo', shortcut: 'Ctrl+Z', action: () => {} , disabled: true },
+        { label: 'Redo', shortcut: 'Ctrl+Y', action: () => {} , disabled: true },
+        { sep: true },
+        { label: 'Duplicate', shortcut: 'Ctrl+D', action: () => this._duplicate() },
+        { label: 'Delete', shortcut: 'Del', action: () => this._delete() },
+        { sep: true },
+        { label: 'Scene Settings...', action: () => this._sceneSettings() },
+      ],
+      view: [
+        { label: 'Perspective', action: () => FORGE.Renderer.setViewCamera('perspective') },
+        { label: 'Top', action: () => FORGE.Renderer.setViewCamera('top') },
+        { label: 'Front', action: () => FORGE.Renderer.setViewCamera('front') },
+        { label: 'Right', action: () => FORGE.Renderer.setViewCamera('right') },
+        { sep: true },
+        { label: 'Toggle Grid', action: () => FORGE.Renderer.toggleGrid() },
+        { label: 'Toggle Snap', action: () => FORGE.Renderer.toggleSnap() },
+        { sep: true },
+        { label: 'Focus Selected', shortcut: 'F', action: () => FORGE.Renderer.focusSelected() },
+      ],
+      gameobject: [
+        { label: 'Empty Object', action: () => this._addGameObject('Empty') },
+        { sep: true },
+        { label: 'Cube', action: () => this._addGameObject('Cube') },
+        { label: 'Sphere', action: () => this._addGameObject('Sphere') },
+        { label: 'Cylinder', action: () => this._addGameObject('Cylinder') },
+        { label: 'Plane', action: () => this._addGameObject('Plane') },
+        { label: 'Cone', action: () => this._addGameObject('Cone') },
+        { label: 'Torus', action: () => this._addGameObject('Torus') },
+        { sep: true },
+        { label: 'Point Light', action: () => this._addGameObject('PointLight') },
+        { label: 'Directional Light', action: () => this._addGameObject('DirectionalLight') },
+        { label: 'Spot Light', action: () => this._addGameObject('SpotLight') },
+        { label: 'Ambient Light', action: () => this._addGameObject('AmbientLight') },
+        { sep: true },
+        { label: 'Camera', action: () => this._addGameObject('Camera') },
+      ],
+      tools: [
+        { label: 'Script Editor', action: () => this._switchTab('scripts') },
+        { label: 'Console', action: () => this._switchTab('console') },
+        { label: 'Asset Browser', action: () => this._switchTab('assets') },
+      ],
+      plugins: [
+        { label: 'Plugin Manager...', action: () => this._pluginManager() },
+        { label: 'Load Plugin File...', action: () => this._loadPluginFile() },
+        { sep: true },
+        // Dynamic plugin entries added here
+      ],
+      help: [
+        { label: 'About ForgeEngine', action: () => this._about() },
+        { label: 'Keyboard Shortcuts', action: () => this._shortcuts() },
+        { label: 'Plugin API Docs', action: () => this._pluginDocs() },
+      ]
+    };
+  },
+  
+  _showMenu(name, anchorEl) {
+    const menu = this._menus[name];
+    if (!menu) return;
+    
+    const dropdown = document.getElementById('dropdown-menu');
+    dropdown.innerHTML = '';
+    
+    // For plugins menu, add dynamic entries
+    let items = [...menu];
+    if (name === 'plugins') {
+      const plugins = FORGE.Plugins.getAll().filter(p => p.enabled && p.panel);
+      if (plugins.length > 0) {
+        for (const p of plugins) {
+          items.push({ label: `Open: ${p.name}`, action: () => FORGE.Plugins.openPluginPanel(p.id) });
+        }
+      }
+    }
+    
+    for (const item of items) {
+      if (item.sep) {
+        dropdown.appendChild(FORGE.Utils.el('div', { class: 'dropdown-sep' }));
+      } else {
+        const el = FORGE.Utils.el('div', {
+          class: 'dropdown-item' + (item.disabled ? ' disabled' : ''),
+        }, [
+          item.label,
+          item.shortcut ? FORGE.Utils.el('span', { class: 'dropdown-shortcut', text: item.shortcut }) : null
+        ].filter(Boolean));
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._closeMenu();
+          if (item.action) item.action();
+        });
+        dropdown.appendChild(el);
+      }
+    }
+    
+    const rect = anchorEl.getBoundingClientRect();
+    dropdown.style.left = rect.left + 'px';
+    dropdown.style.top = rect.bottom + 'px';
+    dropdown.style.display = 'block';
+    this._openMenu = name;
+  },
+  
+  _closeMenu() {
+    document.getElementById('dropdown-menu').style.display = 'none';
+    this._openMenu = null;
+  },
+  
+  _addGameObject(type) {
+    const scene = FORGE.Project.scene;
+    if (!scene) return;
+    
+    let entity;
+    switch (type) {
+      case 'Empty':
+        entity = new FORGE.Entity('Empty Object');
+        break;
+      case 'Cube':
+        entity = new FORGE.Entity('Cube');
+        entity.addComponent('MeshRenderer');
+        entity.components.MeshRenderer.meshType = 'box';
+        entity.components.Transform.position.y = 0.5;
+        break;
+      case 'Sphere':
+        entity = new FORGE.Entity('Sphere');
+        entity.addComponent('MeshRenderer');
+        entity.components.MeshRenderer.meshType = 'sphere';
+        entity.components.MeshRenderer.color = '#ff6644';
+        entity.components.Transform.position.y = 0.5;
+        break;
+      case 'Cylinder':
+        entity = new FORGE.Entity('Cylinder');
+        entity.addComponent('MeshRenderer');
+        entity.components.MeshRenderer.meshType = 'cylinder';
+        entity.components.MeshRenderer.color = '#44ff88';
+        entity.components.Transform.position.y = 0.5;
+        break;
+      case 'Plane':
+        entity = new FORGE.Entity('Plane');
+        entity.addComponent('MeshRenderer');
+        entity.components.MeshRenderer.meshType = 'plane';
+        entity.components.Transform.scale = { x: 5, y: 5, z: 1 };
+        entity.components.Transform.rotation.x = -90;
+        break;
+      case 'Cone':
+        entity = new FORGE.Entity('Cone');
+        entity.addComponent('MeshRenderer');
+        entity.components.MeshRenderer.meshType = 'cone';
+        entity.components.MeshRenderer.color = '#ffaa22';
+        entity.components.Transform.position.y = 0.5;
+        break;
+      case 'Torus':
+        entity = new FORGE.Entity('Torus');
+        entity.addComponent('MeshRenderer');
+        entity.components.MeshRenderer.meshType = 'torus';
+        entity.components.MeshRenderer.color = '#aa44ff';
+        entity.components.Transform.position.y = 1;
+        break;
+      case 'PointLight':
+        entity = new FORGE.Entity('Point Light');
+        entity.addComponent('Light');
+        entity.components.Light.type = 'point';
+        entity.components.Transform.position.y = 3;
+        break;
+      case 'DirectionalLight':
+        entity = new FORGE.Entity('Directional Light');
+        entity.addComponent('Light');
+        entity.components.Light.type = 'directional';
+        entity.components.Transform.position = { x: 5, y: 10, z: 5 };
+        entity.components.Transform.rotation = { x: -45, y: 30, z: 0 };
+        break;
+      case 'SpotLight':
+        entity = new FORGE.Entity('Spot Light');
+        entity.addComponent('Light');
+        entity.components.Light.type = 'spot';
+        entity.components.Transform.position.y = 5;
+        entity.components.Transform.rotation.x = -90;
+        break;
+      case 'AmbientLight':
+        entity = new FORGE.Entity('Ambient Light');
+        entity.addComponent('Light');
+        entity.components.Light.type = 'ambient';
+        entity.components.Light.intensity = 0.5;
+        break;
+      case 'Camera':
+        entity = new FORGE.Entity('Camera');
+        entity.addComponent('Camera');
+        entity.components.Transform.position = { x: 0, y: 3, z: 8 };
+        entity.components.Transform.rotation.x = -15;
+        break;
+    }
+    
+    if (entity) {
+      scene.addEntity(entity);
+      FORGE.Project.select(entity);
+    }
+  },
+  
+  _play() {
+    if (FORGE.Renderer._isPlaying) return;
+    // Save scene state for restore on stop
+    FORGE.Renderer._savedScene = FORGE.Project.scene.serialize();
+    FORGE.Renderer._isPlaying = true;
+    FORGE.Scripting.startAll();
+    FORGE.Physics._enabled = true;
+    
+    document.getElementById('btn-play').disabled = true;
+    document.getElementById('btn-pause').disabled = false;
+    document.getElementById('btn-stop').disabled = false;
+    document.getElementById('btn-play').style.color = 'var(--accent-green)';
+    
+    FORGE.Events.emit('play:start');
+  },
+  
+  _pause() {
+    FORGE.Renderer._isPlaying = !FORGE.Renderer._isPlaying;
+    const btn = document.getElementById('btn-pause');
+    btn.style.color = FORGE.Renderer._isPlaying ? '' : 'var(--accent-yellow)';
+    FORGE.Events.emit('play:pause');
+  },
+  
+  _stop() {
+    FORGE.Renderer._isPlaying = false;
+    FORGE.Scripting.stopAll();
+    FORGE.Physics._enabled = false;
+    
+    // Restore scene state
+    if (FORGE.Renderer._savedScene) {
+      FORGE.Project.scene = FORGE.Scene.deserialize(FORGE.Renderer._savedScene);
+      FORGE.Renderer._savedScene = null;
+      FORGE.Renderer.rebuildScene();
+    }
+    
+    document.getElementById('btn-play').disabled = false;
+    document.getElementById('btn-pause').disabled = true;
+    document.getElementById('btn-stop').disabled = true;
+    document.getElementById('btn-play').style.color = '';
+    document.getElementById('btn-pause').style.color = '';
+    
+    FORGE.Events.emit('play:stop');
+  },
+  
+  _duplicate() {
+    if (!FORGE.Project.selectedEntity) return;
+    const json = FORGE.Project.selectedEntity.serialize();
+    json.id = FORGE.Utils.uid();
+    json.name += ' (Copy)';
+    const dup = FORGE.Entity.deserialize(json);
+    FORGE.Project.scene.addEntity(dup);
+    FORGE.Project.select(dup);
+  },
+  
+  _delete() {
+    if (!FORGE.Project.selectedEntity) return;
+    const id = FORGE.Project.selectedEntity.id;
+    FORGE.Project.deselect();
+    FORGE.Project.scene.removeEntity(id);
+  },
+  
+  _newProject() {
+    if (!confirm('Create a new project? Unsaved changes will be lost.')) return;
+    FORGE.Project.name = 'My Game';
+    FORGE.Project.scripts = {};
+    FORGE.Project.scene = FORGE.Scene.createDefault();
+    FORGE.Project.deselect();
+    FORGE.Events.emit('scene:loaded');
+    FORGE.Events.emit('console:log', 'info', 'New project created');
+  },
+  
+  _openProject() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,.forge';
+    input.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      if (FORGE.Project.loadFromJSON(text)) {
+        FORGE.Events.emit('console:log', 'info', `Project loaded: ${FORGE.Project.name}`);
+      }
+    };
+    input.click();
+  },
+  
+  _saveAsFile() {
+    const json = FORGE.Project.saveToJSON();
+    const blob = new Blob([json], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (FORGE.Project.name || 'project') + '.forge.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    FORGE.Events.emit('console:log', 'info', 'Project saved to file');
+  },
+  
+  _switchTab(tabName) {
+    document.querySelectorAll('#panel-bottom .p-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#panel-bottom .tab-content').forEach(t => {
+      t.style.display = 'none';
+      t.classList.remove('active-tab');
+    });
+    const tab = document.querySelector(`.p-tab[data-tab="${tabName}"]`);
+    const content = document.getElementById('tab-' + tabName);
+    if (tab) tab.classList.add('active');
+    if (content) { content.style.display = 'flex'; content.classList.add('active-tab'); }
+  },
+  
+  _sceneSettings() {
+    const s = FORGE.Project.scene.settings;
+    const html = `
+      <div class="modal-row"><span class="modal-label">Sky Color</span><input type="color" class="insp-color" id="ss-sky" value="${s.skyColor}"></div>
+      <div class="modal-row"><span class="modal-label">Ambient Color</span><input type="color" class="insp-color" id="ss-ambient" value="${s.ambientColor}"></div>
+      <div class="modal-row"><span class="modal-label">Ambient Int.</span><input type="range" class="insp-range" id="ss-ambient-int" min="0" max="2" step="0.05" value="${s.ambientIntensity}"><span id="ss-ambient-int-val">${s.ambientIntensity}</span></div>
+      <div class="modal-row"><span class="modal-label">Fog</span><input type="checkbox" class="insp-check" id="ss-fog" ${s.fogEnabled ? 'checked' : ''}></div>
+      <div class="modal-row"><span class="modal-label">Fog Color</span><input type="color" class="insp-color" id="ss-fogcolor" value="${s.fogColor}"></div>
+      <div class="modal-row"><span class="modal-label">Fog Near</span><input type="number" class="modal-input" id="ss-fognear" value="${s.fogNear}"></div>
+      <div class="modal-row"><span class="modal-label">Fog Far</span><input type="number" class="modal-input" id="ss-fogfar" value="${s.fogFar}"></div>
+      <div class="modal-row"><span class="modal-label">Gravity Y</span><input type="number" class="modal-input" id="ss-gravity" value="${s.gravity.y}" step="0.1"></div>
+      <br><button class="modal-btn" id="ss-apply">Apply</button>
+    `;
+    FORGE.Editor.showModal('Scene Settings', html, (container) => {
+      container.querySelector('#ss-ambient-int').addEventListener('input', (e) => {
+        container.querySelector('#ss-ambient-int-val').textContent = e.target.value;
+      });
+      container.querySelector('#ss-apply').addEventListener('click', () => {
+        s.skyColor = container.querySelector('#ss-sky').value;
+        s.ambientColor = container.querySelector('#ss-ambient').value;
+        s.ambientIntensity = parseFloat(container.querySelector('#ss-ambient-int').value);
+        s.fogEnabled = container.querySelector('#ss-fog').checked;
+        s.fogColor = container.querySelector('#ss-fogcolor').value;
+        s.fogNear = parseFloat(container.querySelector('#ss-fognear').value);
+        s.fogFar = parseFloat(container.querySelector('#ss-fogfar').value);
+        s.gravity.y = parseFloat(container.querySelector('#ss-gravity').value);
+        FORGE.Renderer.rebuildScene();
+        FORGE.Editor.hideModal();
+      });
+    });
+  },
+  
+  _pluginManager() {
+    const plugins = FORGE.Plugins.getAll();
+    let html = '<p style="color:var(--text-dim);font-size:12px;margin-bottom:12px;">Manage installed plugins. Load new plugins via JS files.</p>';
+    
+    if (plugins.length === 0) {
+      html += '<p style="color:var(--text-dim);font-size:12px;text-align:center;margin:20px 0;">No plugins installed</p>';
+    } else {
+      for (const p of plugins) {
+        html += `
+          <div class="plugin-item">
+            <div class="plugin-info">
+              <div class="plugin-name">${p.name} <span style="color:var(--text-dim);font-size:10px;">v${p.version || '?'}</span></div>
+              <div class="plugin-desc">${p.description || ''}</div>
+            </div>
+            <button class="plugin-toggle ${p.enabled ? 'enabled' : ''}" data-plugin="${p.id}">${p.enabled ? 'Enabled' : 'Disabled'}</button>
+          </div>
+        `;
+      }
+    }
+    
+    html += `<br><button class="modal-btn secondary" id="pm-load">Load Plugin from File...</button>`;
+    
+    FORGE.Editor.showModal('Plugin Manager', html, (container) => {
+      container.querySelectorAll('.plugin-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          FORGE.Plugins.toggle(btn.dataset.plugin);
+          this._pluginManager(); // Refresh
+        });
+      });
+      container.querySelector('#pm-load').addEventListener('click', () => {
+        this._loadPluginFile();
+      });
+    });
+  },
+  
+  _loadPluginFile() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.js';
+    input.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const code = await file.text();
+      FORGE.Plugins.loadFromCode(code);
+    };
+    input.click();
+  },
+  
+  _about() {
+    FORGE.Editor.showModal('About ForgeEngine', `
+      <div style="text-align:center;padding:20px;">
+        <h2 style="color:var(--accent);font-size:24px;margin-bottom:8px;">⚡ FORGE ENGINE</h2>
+        <p style="color:var(--text-dim);font-size:12px;">v0.1.0</p>
+        <p style="margin-top:16px;font-size:13px;">A modular, extensible 3D game engine<br>built for the browser.</p>
+        <p style="margin-top:12px;color:var(--text-dim);font-size:11px;">GDevelop meets Unity — in your browser.</p>
+        <p style="margin-top:16px;font-size:11px;color:var(--text-dim);">Extend with plugins • Script with JavaScript • Build in 3D</p>
+      </div>
+    `);
+  },
+  
+  _shortcuts() {
+    FORGE.Editor.showModal('Keyboard Shortcuts', `
+      <table style="width:100%;font-size:12px;border-collapse:collapse;">
+        <tr style="border-bottom:1px solid var(--border);"><td style="padding:4px 8px;">Q</td><td>Select tool</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td style="padding:4px 8px;">W</td><td>Move tool</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td style="padding:4px 8px;">E</td><td>Rotate tool</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td style="padding:4px 8px;">R</td><td>Scale tool</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td style="padding:4px 8px;">F</td><td>Focus selected</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td style="padding:4px 8px;">Delete</td><td>Delete selected</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td style="padding:4px 8px;">Ctrl+S</td><td>Save project</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td style="padding:4px 8px;">Ctrl+D</td><td>Duplicate selected</td></tr>
+        <tr><td style="padding:4px 8px;">Right-click drag</td><td>Orbit camera</td></tr>
+      </table>
+    `);
+  },
+  
+  _pluginDocs() {
+    FORGE.Editor.showModal('Plugin API', `
+      <div style="font-size:12px;line-height:1.8;">
+        <p><strong>Creating a Plugin:</strong></p>
+        <pre style="background:var(--bg-mid);padding:12px;border-radius:4px;font-size:11px;overflow-x:auto;white-space:pre-wrap;">
+// my-plugin.js
+FORGE.Plugins.register({
+  id: 'my-plugin',
+  name: 'My Plugin',
+  description: 'A custom tool',
+  version: '1.0.0',
+  
+  // Add menu items
+  menuItems: [
+    { label: 'My Action', action: () => alert('Hi!') }
+  ],
+  
+  // Add a panel (opened via Plugins menu)
+  panel: {
+    title: 'My Tool',
+    html: '&lt;div&gt;Custom HTML here&lt;/div&gt;',
+    css: '.my-class { color: red; }',
+    onMount: (el) => { /* el is the container */ },
+  },
+  
+  // Add custom components
+  components: {
+    'Health': {
+      icon: '❤️',
+      description: 'Health system',
+      default: () => ({ hp: 100, maxHp: 100 })
+    }
+  },
+  
+  init() { console.log('Plugin activated!'); },
+  destroy() { console.log('Plugin deactivated!'); }
+});
+        </pre>
+        <p style="margin-top:12px;"><strong>Available APIs:</strong></p>
+        <ul style="padding-left:20px;">
+          <li>FORGE.Project — scene, scripts, selection</li>
+          <li>FORGE.Events — event bus (on, off, emit)</li>
+          <li>FORGE.Renderer — Three.js access</li>
+          <li>FORGE.Assets — asset storage</li>
+          <li>FORGE.Scripting — game scripts</li>
+          <li>FORGE.Editor — showModal(), hideModal()</li>
+          <li>FORGE.Input — keyboard/mouse</li>
+        </ul>
+      </div>
+    `);
+  }
+};
+
+/* ===== FORGE ENGINE — Hierarchy Panel ===== */
+
+FORGE.Hierarchy = {
+  _expandedNodes: new Set(),
+  _searchFilter: '',
+  
+  init() {
+    this.refresh();
+    
+    // Events
+    FORGE.Events.on('scene:loaded', () => this.refresh());
+    FORGE.Events.on('scene:changed', () => this.refresh());
+    FORGE.Events.on('gameobject:added', () => this.refresh());
+    FORGE.Events.on('gameobject:removed', () => this.refresh());
+    FORGE.Events.on('selection:changed', () => this.refresh());
+    
+    // Add button
+    document.getElementById('hierarchy-add').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._showAddMenu(e);
+    });
+    
+    // Search
+    document.getElementById('hierarchy-search').addEventListener('input', (e) => {
+      this._searchFilter = e.target.value.toLowerCase();
+      this.refresh();
+    });
+  },
+  
+  refresh() {
+    const container = document.getElementById('hierarchy-tree');
+    if (!container) return;
+    container.innerHTML = '';
+    
+    const scene = FORGE.Project.scene;
+    if (!scene) return;
+    
+    // Scene name header
+    const sceneHeader = FORGE.Utils.el('div', {
+      class: 'hierarchy-node',
+      style: { fontWeight: '600', color: 'var(--accent)', paddingLeft: '4px' }
+    }, [
+      FORGE.Utils.el('span', { class: 'node-icon', text: '🎬' }),
+      document.createTextNode(scene.name)
+    ]);
+    container.appendChild(sceneHeader);
+    
+    // Build tree
+    for (const entity of scene.entities) {
+      this._buildNode(container, entity, 0);
+    }
+  },
+  
+  _buildNode(parent, entity, depth) {
+    // Filter
+    if (this._searchFilter && !entity.name.toLowerCase().includes(this._searchFilter)) {
+      // Check children
+      let hasVisibleChild = false;
+      for (const child of entity.children) {
+        if (child.name.toLowerCase().includes(this._searchFilter)) {
+          hasVisibleChild = true;
+          break;
+        }
+      }
+      if (!hasVisibleChild) return;
+    }
+    
+    const isSelected = FORGE.Project.selectedEntity && FORGE.Project.selectedEntity.id === entity.id;
+    const hasChildren = entity.children.length > 0;
+    const isExpanded = this._expandedNodes.has(entity.id);
+    
+    const node = FORGE.Utils.el('div', {
+      class: 'hierarchy-node' + (isSelected ? ' selected' : ''),
+      style: { paddingLeft: (8 + depth * 16) + 'px' },
+      'data-id': entity.id
+    });
+    
+    // Expand/collapse toggle
+    if (hasChildren) {
+      const expander = FORGE.Utils.el('span', {
+        class: 'node-expand',
+        text: isExpanded ? '▼' : '▶'
+      });
+      expander.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this._expandedNodes.has(entity.id)) {
+          this._expandedNodes.delete(entity.id);
+        } else {
+          this._expandedNodes.add(entity.id);
+        }
+        this.refresh();
+      });
+      node.appendChild(expander);
+    } else {
+      node.appendChild(FORGE.Utils.el('span', { class: 'node-expand', text: ' ' }));
+    }
+    
+    // Icon
+    const icon = this._getEntityIcon(entity);
+    node.appendChild(FORGE.Utils.el('span', { class: 'node-icon', text: icon }));
+    
+    // Name
+    node.appendChild(document.createTextNode(entity.name));
+    
+    // Inactive indicator
+    if (!entity.active) {
+      node.style.opacity = '0.4';
+    }
+    
+    // Click to select
+    node.addEventListener('click', (e) => {
+      e.stopPropagation();
+      FORGE.Project.select(entity);
+    });
+    
+    // Double-click to rename
+    node.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      const newName = prompt('Rename:', entity.name);
+      if (newName !== null && newName.trim()) {
+        entity.name = newName.trim();
+        FORGE.Events.emit('scene:changed');
+      }
+    });
+    
+    // Right-click context menu
+    node.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this._showContextMenu(e, entity);
+    });
+    
+    parent.appendChild(node);
+    
+    // Children
+    if (hasChildren && isExpanded) {
+      const childContainer = FORGE.Utils.el('div', { class: 'hierarchy-children' });
+      for (const child of entity.children) {
+        this._buildNode(childContainer, child, depth + 1);
+      }
+      parent.appendChild(childContainer);
+    }
+  },
+  
+  _getEntityIcon(entity) {
+    if (entity.components.Camera) return '📷';
+    if (entity.components.Light) return '💡';
+    if (entity.components.MeshRenderer) return '🧊';
+    if (entity.components.ParticleSystem) return '✨';
+    if (entity.components.AudioSource) return '🔊';
+    return '⬜';
+  },
+  
+  _showAddMenu(e) {
+    const items = [
+      { label: 'Empty', type: 'Empty' },
+      null,
+      { label: 'Cube', type: 'Cube' },
+      { label: 'Sphere', type: 'Sphere' },
+      { label: 'Cylinder', type: 'Cylinder' },
+      { label: 'Plane', type: 'Plane' },
+      { label: 'Cone', type: 'Cone' },
+      { label: 'Torus', type: 'Torus' },
+      null,
+      { label: 'Point Light', type: 'PointLight' },
+      { label: 'Dir. Light', type: 'DirectionalLight' },
+      { label: 'Camera', type: 'Camera' },
+    ];
+    
+    this._showDropdown(e, items.map(item => {
+      if (!item) return { sep: true };
+      return { label: item.label, action: () => FORGE.Menubar._addGameObject(item.type) };
+    }));
+  },
+  
+  _showContextMenu(e, entity) {
+    this._showDropdown(e, [
+      { label: 'Rename', action: () => {
+        const n = prompt('Rename:', entity.name);
+        if (n !== null && n.trim()) { entity.name = n.trim(); FORGE.Events.emit('scene:changed'); }
+      }},
+      { label: 'Duplicate', action: () => {
+        const json = entity.serialize();
+        json.id = FORGE.Utils.uid();
+        json.name += ' (Copy)';
+        FORGE.Project.scene.addEntity(FORGE.Entity.deserialize(json));
+      }},
+      { sep: true },
+      { label: 'Add Child', action: () => {
+        const child = new FORGE.Entity('Child');
+        entity.addChild(child);
+        FORGE.Events.emit('scene:changed');
+      }},
+      { sep: true },
+      { label: 'Delete', action: () => {
+        FORGE.Project.deselect();
+        FORGE.Project.scene.removeEntity(entity.id);
+      }}
+    ]);
+  },
+  
+  _showDropdown(e, items) {
+    const dropdown = document.getElementById('dropdown-menu');
+    dropdown.innerHTML = '';
+    
+    for (const item of items) {
+      if (item.sep) {
+        dropdown.appendChild(FORGE.Utils.el('div', { class: 'dropdown-sep' }));
+      } else {
+        const el = FORGE.Utils.el('div', { class: 'dropdown-item', text: item.label });
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          dropdown.style.display = 'none';
+          if (item.action) item.action();
+        });
+        dropdown.appendChild(el);
+      }
+    }
+    
+    dropdown.style.left = e.clientX + 'px';
+    dropdown.style.top = e.clientY + 'px';
+    dropdown.style.display = 'block';
+    
+    const close = () => {
+      dropdown.style.display = 'none';
+      document.removeEventListener('click', close);
+    };
+    setTimeout(() => document.addEventListener('click', close), 0);
+  }
+};
+
+/* ===== FORGE ENGINE — Inspector Panel ===== */
+
+FORGE.Inspector = {
+  _entity: null,
+  
+  init() {
+    FORGE.Events.on('selection:changed', (entity) => {
+      this._entity = entity;
+      this.refresh();
+    });
+  },
+  
+  refresh() {
+    const container = document.getElementById('inspector-content');
+    if (!container) return;
+    container.innerHTML = '';
+    
+    const entity = this._entity;
+    if (!entity) {
+      container.innerHTML = '<div class="inspector-empty">Select a GameObject</div>';
+      return;
+    }
+    
+    // Name + Active row
+    const nameRow = FORGE.Utils.el('div', { class: 'inspector-name-row' });
+    
+    const activeCheck = FORGE.Utils.el('input', {
+      type: 'checkbox',
+      class: 'inspector-active-check',
+      title: 'Active'
+    });
+    activeCheck.checked = entity.active;
+    activeCheck.addEventListener('change', () => {
+      entity.active = activeCheck.checked;
+      FORGE.Events.emit('scene:changed');
+    });
+    nameRow.appendChild(activeCheck);
+    
+    const nameInput = FORGE.Utils.el('input', {
+      type: 'text',
+      class: 'inspector-name-input',
+      value: entity.name
+    });
+    nameInput.addEventListener('change', () => {
+      entity.name = nameInput.value;
+      FORGE.Events.emit('scene:changed');
+    });
+    nameRow.appendChild(nameInput);
+    
+    // Tag select
+    const tagSelect = FORGE.Utils.el('select', { class: 'inspector-tag-select' });
+    ['Untagged', 'Player', 'Enemy', 'NPC', 'Environment', 'UI', 'Trigger'].forEach(tag => {
+      const opt = FORGE.Utils.el('option', { value: tag, text: tag });
+      if (tag === entity.tag) opt.selected = true;
+      tagSelect.appendChild(opt);
+    });
+    tagSelect.addEventListener('change', () => { entity.tag = tagSelect.value; });
+    nameRow.appendChild(tagSelect);
+    
+    container.appendChild(nameRow);
+    
+    // Components
+    for (const [compName, compData] of Object.entries(entity.components)) {
+      if (compName === 'Scripts') {
+        // Handle scripts array
+        for (const scriptComp of compData) {
+          this._buildScriptSection(container, entity, scriptComp);
+        }
+        continue;
+      }
+      this._buildComponentSection(container, entity, compName, compData);
+    }
+    
+    // Add Component button
+    const addBtn = FORGE.Utils.el('button', {
+      class: 'add-component-btn',
+      text: '+ Add Component'
+    });
+    addBtn.addEventListener('click', () => this._showComponentPicker(entity));
+    container.appendChild(addBtn);
+  },
+  
+  _buildComponentSection(container, entity, compName, compData) {
+    const section = FORGE.Utils.el('div', { class: 'inspector-section' });
+    const def = FORGE.ComponentDefs[compName];
+    
+    // Header
+    const header = FORGE.Utils.el('div', { class: 'inspector-section-header' });
+    const expand = FORGE.Utils.el('span', { class: 'section-expand open', text: '▶' });
+    header.appendChild(expand);
+    header.appendChild(FORGE.Utils.el('span', { class: 'section-icon', text: def ? def.icon : '🔧' }));
+    header.appendChild(document.createTextNode(compName));
+    
+    // Remove button (except Transform)
+    if (compName !== 'Transform') {
+      const removeBtn = FORGE.Utils.el('button', { class: 'component-remove', text: '×', title: 'Remove' });
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        entity.removeComponent(compName);
+        this.refresh();
+        FORGE.Renderer.rebuildScene();
+      });
+      header.appendChild(removeBtn);
+    }
+    
+    section.appendChild(header);
+    
+    // Body
+    const body = FORGE.Utils.el('div', { class: 'inspector-section-body' });
+    
+    // Build fields based on component data
+    this._buildFields(body, entity, compName, compData);
+    
+    section.appendChild(body);
+    
+    // Toggle collapse
+    header.addEventListener('click', () => {
+      body.classList.toggle('collapsed');
+      expand.classList.toggle('open');
+    });
+    
+    container.appendChild(section);
+  },
+  
+  _buildScriptSection(container, entity, scriptComp) {
+    const section = FORGE.Utils.el('div', { class: 'inspector-section' });
+    
+    const header = FORGE.Utils.el('div', { class: 'inspector-section-header' });
+    const expand = FORGE.Utils.el('span', { class: 'section-expand open', text: '▶' });
+    header.appendChild(expand);
+    header.appendChild(FORGE.Utils.el('span', { class: 'section-icon', text: '📜' }));
+    header.appendChild(document.createTextNode('Script'));
+    
+    const removeBtn = FORGE.Utils.el('button', { class: 'component-remove', text: '×', title: 'Remove' });
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      entity.removeComponent('Script', scriptComp._id);
+      this.refresh();
+    });
+    header.appendChild(removeBtn);
+    
+    section.appendChild(header);
+    
+    const body = FORGE.Utils.el('div', { class: 'inspector-section-body' });
+    
+    // Script selection
+    const row = FORGE.Utils.el('div', { class: 'insp-row' });
+    row.appendChild(FORGE.Utils.el('span', { class: 'insp-label', text: 'Script' }));
+    
+    const select = FORGE.Utils.el('select', { class: 'insp-select' });
+    select.appendChild(FORGE.Utils.el('option', { value: '', text: '(none)' }));
+    for (const name of Object.keys(FORGE.Project.scripts)) {
+      const opt = FORGE.Utils.el('option', { value: name, text: name });
+      if (name === scriptComp.scriptName) opt.selected = true;
+      select.appendChild(opt);
+    }
+    select.addEventListener('change', () => {
+      scriptComp.scriptName = select.value;
+    });
+    row.appendChild(FORGE.Utils.el('div', { class: 'insp-value' }, [select]));
+    body.appendChild(row);
+    
+    header.addEventListener('click', () => {
+      body.classList.toggle('collapsed');
+      expand.classList.toggle('open');
+    });
+    
+    section.appendChild(body);
+    container.appendChild(section);
+  },
+  
+  _buildFields(body, entity, compName, compData) {
+    for (const [key, value] of Object.entries(compData)) {
+      if (key.startsWith('_')) continue; // Skip internal fields
+      
+      if (typeof value === 'object' && value !== null && !Array.isArray(value) && ('x' in value)) {
+        // Vector3 field
+        this._buildVec3Field(body, compData, key, value);
+      } else if (typeof value === 'boolean') {
+        this._buildBoolField(body, compData, key, value);
+      } else if (typeof value === 'number') {
+        this._buildNumberField(body, entity, compName, compData, key, value);
+      } else if (typeof value === 'string') {
+        if (key.toLowerCase().includes('color')) {
+          this._buildColorField(body, entity, compName, compData, key, value);
+        } else if (key === 'meshType') {
+          this._buildSelectField(body, entity, compName, compData, key, value, 
+            ['box', 'sphere', 'cylinder', 'plane', 'cone', 'torus', 'capsule']);
+        } else if (key === 'type' && compName === 'Light') {
+          this._buildSelectField(body, entity, compName, compData, key, value,
+            ['point', 'directional', 'spot', 'ambient', 'hemisphere']);
+        } else if (key === 'type' && compName === 'Camera') {
+          this._buildSelectField(body, entity, compName, compData, key, value,
+            ['perspective', 'orthographic']);
+        } else if (key === 'type' && compName === 'Rigidbody') {
+          this._buildSelectField(body, entity, compName, compData, key, value,
+            ['dynamic', 'static', 'kinematic']);
+        } else if (key === 'type' && compName === 'Collider') {
+          this._buildSelectField(body, entity, compName, compData, key, value,
+            ['box', 'sphere', 'capsule', 'mesh']);
+        } else if (key === 'material') {
+          this._buildSelectField(body, entity, compName, compData, key, value,
+            ['standard', 'basic', 'phong', 'physical']);
+        } else if (key === 'shape' && compName === 'ParticleSystem') {
+          this._buildSelectField(body, entity, compName, compData, key, value,
+            ['sphere', 'cone', 'box', 'circle']);
+        } else {
+          this._buildStringField(body, compData, key, value);
+        }
+      }
+    }
+  },
+  
+  _buildVec3Field(body, compData, key, value) {
+    const row = FORGE.Utils.el('div', { class: 'insp-row' });
+    row.appendChild(FORGE.Utils.el('span', { class: 'insp-label', text: key }));
+    
+    const valDiv = FORGE.Utils.el('div', { class: 'insp-value' });
+    ['x', 'y', 'z'].forEach(axis => {
+      const input = FORGE.Utils.el('input', {
+        type: 'number',
+        class: `insp-input num vec-${axis}`,
+        value: value[axis],
+        step: '0.1'
+      });
+      input.addEventListener('change', () => {
+        compData[key][axis] = parseFloat(input.value) || 0;
+        FORGE.Renderer.rebuildScene();
+      });
+      // Drag to change value
+      let isDragging = false;
+      let startX, startVal;
+      input.addEventListener('mousedown', (e) => {
+        if (e.target === document.activeElement) return; // Don't drag when focused
+      });
+      valDiv.appendChild(input);
+    });
+    
+    row.appendChild(valDiv);
+    body.appendChild(row);
+  },
+  
+  _buildBoolField(body, compData, key, value) {
+    const row = FORGE.Utils.el('div', { class: 'insp-row' });
+    row.appendChild(FORGE.Utils.el('span', { class: 'insp-label', text: key }));
+    
+    const check = FORGE.Utils.el('input', { type: 'checkbox', class: 'insp-check' });
+    check.checked = value;
+    check.addEventListener('change', () => {
+      compData[key] = check.checked;
+      FORGE.Renderer.rebuildScene();
+    });
+    
+    row.appendChild(FORGE.Utils.el('div', { class: 'insp-value' }, [check]));
+    body.appendChild(row);
+  },
+  
+  _buildNumberField(body, entity, compName, compData, key, value) {
+    const row = FORGE.Utils.el('div', { class: 'insp-row' });
+    row.appendChild(FORGE.Utils.el('span', { class: 'insp-label', text: key }));
+    
+    const input = FORGE.Utils.el('input', {
+      type: 'number',
+      class: 'insp-input',
+      value: value,
+      step: key.includes('intensity') || key.includes('speed') || key.includes('rate') ? '0.1' : '1'
+    });
+    input.addEventListener('change', () => {
+      compData[key] = parseFloat(input.value) || 0;
+      FORGE.Renderer.rebuildScene();
+    });
+    
+    row.appendChild(FORGE.Utils.el('div', { class: 'insp-value' }, [input]));
+    body.appendChild(row);
+  },
+  
+  _buildColorField(body, entity, compName, compData, key, value) {
+    const row = FORGE.Utils.el('div', { class: 'insp-row' });
+    row.appendChild(FORGE.Utils.el('span', { class: 'insp-label', text: key }));
+    
+    const color = FORGE.Utils.el('input', { type: 'color', class: 'insp-color', value: value });
+    const text = FORGE.Utils.el('input', { type: 'text', class: 'insp-input', value: value, style: { width: '80px' } });
+    
+    color.addEventListener('input', () => {
+      compData[key] = color.value;
+      text.value = color.value;
+      FORGE.Renderer.rebuildScene();
+    });
+    text.addEventListener('change', () => {
+      compData[key] = text.value;
+      color.value = text.value;
+      FORGE.Renderer.rebuildScene();
+    });
+    
+    row.appendChild(FORGE.Utils.el('div', { class: 'insp-value' }, [color, text]));
+    body.appendChild(row);
+  },
+  
+  _buildSelectField(body, entity, compName, compData, key, value, options) {
+    const row = FORGE.Utils.el('div', { class: 'insp-row' });
+    row.appendChild(FORGE.Utils.el('span', { class: 'insp-label', text: key }));
+    
+    const select = FORGE.Utils.el('select', { class: 'insp-select' });
+    for (const opt of options) {
+      const el = FORGE.Utils.el('option', { value: opt, text: opt });
+      if (opt === value) el.selected = true;
+      select.appendChild(el);
+    }
+    select.addEventListener('change', () => {
+      compData[key] = select.value;
+      FORGE.Renderer.rebuildScene();
+    });
+    
+    row.appendChild(FORGE.Utils.el('div', { class: 'insp-value' }, [select]));
+    body.appendChild(row);
+  },
+  
+  _buildStringField(body, compData, key, value) {
+    const row = FORGE.Utils.el('div', { class: 'insp-row' });
+    row.appendChild(FORGE.Utils.el('span', { class: 'insp-label', text: key }));
+    
+    const input = FORGE.Utils.el('input', { type: 'text', class: 'insp-input', value: value });
+    input.addEventListener('change', () => {
+      compData[key] = input.value;
+    });
+    
+    row.appendChild(FORGE.Utils.el('div', { class: 'insp-value' }, [input]));
+    body.appendChild(row);
+  },
+  
+  _showComponentPicker(entity) {
+    let html = '<div class="component-picker">';
+    
+    for (const [name, def] of Object.entries(FORGE.ComponentDefs)) {
+      if (name === 'Transform') continue; // Already has it
+      if (entity.hasComponent(name) && name !== 'Script') continue; // Already has it (except scripts)
+      
+      html += `
+        <div class="component-pick-item" data-comp="${name}">
+          <div class="cpi-icon">${def.icon}</div>
+          <div class="cpi-name">${name}</div>
+          <div class="cpi-desc">${def.description}</div>
+        </div>
+      `;
+    }
+    
+    html += '</div>';
+    
+    FORGE.Editor.showModal('Add Component', html, (container) => {
+      container.querySelectorAll('.component-pick-item').forEach(el => {
+        el.addEventListener('click', () => {
+          entity.addComponent(el.dataset.comp);
+          FORGE.Editor.hideModal();
+          this.refresh();
+          FORGE.Renderer.rebuildScene();
+        });
+      });
+    });
+  }
+};
+
+/* ===== FORGE ENGINE — Viewport Controls ===== */
+
+FORGE.Viewport = {
+  _currentView: 'scene',
+  
+  init() {
+    // View tabs (Scene/Game)
+    document.querySelectorAll('.vp-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.vp-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        this._currentView = tab.dataset.view;
+        FORGE.Renderer._viewMode = this._currentView;
+        FORGE.Renderer.rebuildScene();
+      });
+    });
+    
+    // Shading mode
+    document.getElementById('vp-shading').addEventListener('change', (e) => {
+      FORGE.Renderer.setShadingMode(e.target.value);
+    });
+    
+    // Camera view
+    document.getElementById('vp-camera').addEventListener('change', (e) => {
+      FORGE.Renderer.setViewCamera(e.target.value);
+    });
+  }
+};
+
+/* ===== FORGE ENGINE — Console Panel ===== */
+
+FORGE.Console = {
+  _lines: [],
+  _maxLines: 500,
+  
+  init() {
+    FORGE.Events.on('console:log', (type, msg) => this.log(type, msg));
+    
+    // Intercept console.log etc
+    const origLog = console.log;
+    const origWarn = console.warn;
+    const origError = console.error;
+    
+    console.log = (...args) => {
+      origLog.apply(console, args);
+      this.log('log', args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
+    };
+    console.warn = (...args) => {
+      origWarn.apply(console, args);
+      this.log('warn', args.join(' '));
+    };
+    console.error = (...args) => {
+      origError.apply(console, args);
+      this.log('error', args.join(' '));
+    };
+    
+    // Clear button
+    document.getElementById('console-clear').addEventListener('click', () => {
+      this._lines = [];
+      this._render();
+    });
+    
+    // Console input
+    const input = document.getElementById('console-input');
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const cmd = input.value.trim();
+        if (!cmd) return;
+        this.log('info', '> ' + cmd);
+        try {
+          const result = eval(cmd);
+          if (result !== undefined) {
+            this.log('log', String(result));
+          }
+        } catch (err) {
+          this.log('error', err.message);
+        }
+        input.value = '';
+      }
+    });
+  },
+  
+  log(type, message) {
+    const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+    this._lines.push({ type, message, time });
+    if (this._lines.length > this._maxLines) {
+      this._lines = this._lines.slice(-this._maxLines);
+    }
+    this._renderLine({ type, message, time });
+  },
+  
+  _renderLine(line) {
+    const output = document.getElementById('console-output');
+    if (!output) return;
+    
+    const el = FORGE.Utils.el('div', { class: 'console-line ' + line.type });
+    el.appendChild(FORGE.Utils.el('span', { class: 'console-time', text: line.time }));
+    el.appendChild(document.createTextNode(line.message));
+    output.appendChild(el);
+    output.scrollTop = output.scrollHeight;
+  },
+  
+  _render() {
+    const output = document.getElementById('console-output');
+    if (!output) return;
+    output.innerHTML = '';
+    for (const line of this._lines) {
+      this._renderLine(line);
+    }
+  }
+};
+
+/* ===== FORGE ENGINE — Assets Panel ===== */
+
+FORGE.AssetsPanel = {
+  init() {
+    // Import button
+    document.getElementById('assets-import').addEventListener('click', () => {
+      document.getElementById('assets-file-input').click();
+    });
+    
+    // File input
+    document.getElementById('assets-file-input').addEventListener('change', async (e) => {
+      for (const file of e.target.files) {
+        await FORGE.Assets.importFile(file);
+      }
+      e.target.value = '';
+      this.refresh();
+    });
+    
+    // New folder
+    document.getElementById('assets-folder').addEventListener('click', () => {
+      FORGE.Events.emit('console:log', 'info', 'Folders coming soon');
+    });
+    
+    FORGE.Events.on('assets:changed', () => this.refresh());
+    
+    this.refresh();
+  },
+  
+  async refresh() {
+    const grid = document.getElementById('assets-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    
+    const assets = await FORGE.Assets.getAll();
+    
+    if (assets.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-dim);font-size:12px;margin-top:20px;">No assets. Click Import to add files.</div>';
+      return;
+    }
+    
+    for (const asset of assets) {
+      const item = FORGE.Utils.el('div', { class: 'asset-item', 'data-id': asset.id });
+      
+      // Icon or thumbnail
+      if (asset.type === 'texture' && asset.data) {
+        const img = FORGE.Utils.el('img', {
+          style: { width: '48px', height: '48px', objectFit: 'cover', borderRadius: '4px' }
+        });
+        img.src = `data:${asset.mimeType};base64,${asset.data}`;
+        item.appendChild(img);
+      } else {
+        item.appendChild(FORGE.Utils.el('div', { class: 'asset-icon', text: FORGE.Assets.getIcon(asset.type) }));
+      }
+      
+      item.appendChild(FORGE.Utils.el('div', { class: 'asset-name', text: asset.name }));
+      
+      // Click to select
+      item.addEventListener('click', () => {
+        grid.querySelectorAll('.asset-item').forEach(i => i.classList.remove('selected'));
+        item.classList.add('selected');
+      });
+      
+      // Double click to inspect
+      item.addEventListener('dblclick', () => {
+        this._showAssetInfo(asset);
+      });
+      
+      // Right click
+      item.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (confirm(`Delete asset "${asset.name}"?`)) {
+          FORGE.Assets.remove(asset.id);
+        }
+      });
+      
+      grid.appendChild(item);
+    }
+  },
+  
+  _showAssetInfo(asset) {
+    let preview = '';
+    if (asset.type === 'texture') {
+      preview = `<img src="data:${asset.mimeType};base64,${asset.data}" style="max-width:100%;max-height:200px;border-radius:4px;margin-bottom:12px;">`;
+    }
+    
+    FORGE.Editor.showModal('Asset: ' + asset.name, `
+      ${preview}
+      <div class="modal-row"><span class="modal-label">Name</span><span>${asset.name}</span></div>
+      <div class="modal-row"><span class="modal-label">Type</span><span>${asset.type}</span></div>
+      <div class="modal-row"><span class="modal-label">MIME</span><span>${asset.mimeType}</span></div>
+      <div class="modal-row"><span class="modal-label">Size</span><span>${(asset.size / 1024).toFixed(1)} KB</span></div>
+      <div class="modal-row"><span class="modal-label">ID</span><span style="font-family:monospace;font-size:10px;">${asset.id}</span></div>
+      <br>
+      <button class="modal-btn secondary" onclick="FORGE.Assets.remove('${asset.id}'); FORGE.Editor.hideModal();">Delete</button>
+    `);
+  }
+};
+
+/* ===== FORGE ENGINE — Script Editor (fallback textarea) ===== */
+
+FORGE.ScriptEditor = {
+  _currentScript: null,
+  _editor: null, // Monaco instance or textarea
+  _useMonaco: false,
+  
+  init() {
+    // New script button
+    document.getElementById('scripts-new').addEventListener('click', () => {
+      const name = prompt('Script name:', 'NewScript');
+      if (!name) return;
+      const finalName = FORGE.Scripting.createScript(name);
+      this._refreshList();
+      this._selectScript(finalName);
+    });
+    
+    // Script list change
+    document.getElementById('scripts-list').addEventListener('change', (e) => {
+      this._selectScript(e.target.value);
+    });
+    
+    FORGE.Events.on('scripts:changed', () => this._refreshList());
+    FORGE.Events.on('scene:loaded', () => this._refreshList());
+    
+    // Create fallback editor
+    this._createFallbackEditor();
+    this._refreshList();
+    
+    // Try loading Monaco (async, non-blocking)
+    this._tryLoadMonaco();
+  },
+  
+  _createFallbackEditor() {
+    const container = document.getElementById('script-editor-container');
+    if (!container) return;
+    
+    const textarea = FORGE.Utils.el('textarea', {
+      class: 'script-editor-fallback',
+      placeholder: 'Create or select a script to edit...',
+      spellcheck: 'false'
+    });
+    
+    textarea.addEventListener('input', FORGE.Utils.debounce(() => {
+      if (this._currentScript) {
+        FORGE.Project.scripts[this._currentScript] = textarea.value;
+      }
+    }, 300));
+    
+    container.appendChild(textarea);
+    this._editor = textarea;
+  },
+  
+  async _tryLoadMonaco() {
+    // Try to load Monaco editor for a better experience
+    try {
+      // We won't block on this - fallback textarea works fine
+      // Monaco would be loaded as a plugin
+    } catch (e) {
+      // Fallback is already there
+    }
+  },
+  
+  _refreshList() {
+    const select = document.getElementById('scripts-list');
+    if (!select) return;
+    
+    select.innerHTML = '';
+    select.appendChild(FORGE.Utils.el('option', { value: '', text: '-- Select Script --' }));
+    
+    for (const name of Object.keys(FORGE.Project.scripts)) {
+      const opt = FORGE.Utils.el('option', { value: name, text: name });
+      if (name === this._currentScript) opt.selected = true;
+      select.appendChild(opt);
+    }
+  },
+  
+  _selectScript(name) {
+    this._currentScript = name;
+    
+    if (this._editor) {
+      if (name && FORGE.Project.scripts[name] !== undefined) {
+        this._editor.value = FORGE.Project.scripts[name];
+        this._editor.disabled = false;
+      } else {
+        this._editor.value = '';
+        this._editor.disabled = true;
+      }
+    }
+  },
+  
+  getCurrentCode() {
+    if (this._editor) return this._editor.value;
+    return '';
+  }
+};
+
+/* ===== FORGE ENGINE — Panel Resize Handles ===== */
+
+FORGE.Resize = {
+  init() {
+    // Vertical resize (left/right panels)
+    document.querySelectorAll('.resize-handle').forEach(handle => {
+      let startX, startWidth, panel, side;
+      
+      const onMouseDown = (e) => {
+        e.preventDefault();
+        handle.classList.add('active');
+        startX = e.clientX;
+        side = handle.dataset.resize;
+        
+        if (side === 'left') {
+          panel = document.getElementById('panel-left');
+          startWidth = panel.offsetWidth;
+        } else {
+          panel = document.getElementById('panel-right');
+          startWidth = panel.offsetWidth;
+        }
+        
+        const onMouseMove = (e) => {
+          const dx = e.clientX - startX;
+          let newWidth;
+          if (side === 'left') {
+            newWidth = startWidth + dx;
+          } else {
+            newWidth = startWidth - dx;
+          }
+          newWidth = FORGE.Utils.clamp(newWidth, 150, 500);
+          panel.style.width = newWidth + 'px';
+          
+          // Trigger viewport resize
+          FORGE.Events.emit('viewport:resize');
+        };
+        
+        const onMouseUp = () => {
+          handle.classList.remove('active');
+          document.removeEventListener('mousemove', onMouseMove);
+          document.removeEventListener('mouseup', onMouseUp);
+          // Trigger resize for renderer
+          if (FORGE.Renderer && FORGE.Renderer._onResize) {
+            FORGE.Renderer._onResize();
+          }
+        };
+        
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+      };
+      
+      handle.addEventListener('mousedown', onMouseDown);
+    });
+    
+    // Horizontal resize (bottom panel)
+    document.querySelectorAll('.resize-handle-h').forEach(handle => {
+      let startY, startHeight;
+      
+      const onMouseDown = (e) => {
+        e.preventDefault();
+        handle.classList.add('active');
+        startY = e.clientY;
+        const panel = document.getElementById('panel-bottom');
+        startHeight = panel.offsetHeight;
+        
+        const onMouseMove = (e) => {
+          const dy = startY - e.clientY;
+          const newHeight = FORGE.Utils.clamp(startHeight + dy, 60, 600);
+          panel.style.height = newHeight + 'px';
+        };
+        
+        const onMouseUp = () => {
+          handle.classList.remove('active');
+          document.removeEventListener('mousemove', onMouseMove);
+          document.removeEventListener('mouseup', onMouseUp);
+          if (FORGE.Renderer && FORGE.Renderer._onResize) {
+            FORGE.Renderer._onResize();
+          }
+        };
+        
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+      };
+      
+      handle.addEventListener('mousedown', onMouseDown);
+    });
+  }
+};
+
+/* ===== FORGE ENGINE — Toolbar ===== */
+
+FORGE.Toolbar = {
+  _currentTool: 'select',
+  
+  init() {
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tool = btn.dataset.tool;
+        
+        if (tool === 'grid-toggle') {
+          FORGE.Renderer.toggleGrid();
+          btn.classList.toggle('active');
+          return;
+        }
+        if (tool === 'snap-toggle') {
+          FORGE.Renderer.toggleSnap();
+          btn.classList.toggle('active');
+          return;
+        }
+        
+        this._setTool(tool);
+      });
+    });
+    
+    FORGE.Events.on('tool:changed', (tool) => this._setTool(tool));
+  },
+  
+  _setTool(tool) {
+    this._currentTool = tool;
+    
+    // Update button states
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      const t = btn.dataset.tool;
+      if (t === 'grid-toggle' || t === 'snap-toggle') return;
+      btn.classList.toggle('active', t === tool);
+    });
+    
+    FORGE.Renderer._onToolChanged(tool);
+    
+    // Update status
+    const statusEl = document.getElementById('status-left');
+    if (statusEl) {
+      const names = { select: 'Select', move: 'Move', rotate: 'Rotate', scale: 'Scale' };
+      statusEl.textContent = `Tool: ${names[tool] || tool}`;
+    }
+  }
+};
+
+/* ===== FORGE ENGINE — Viewport Gizmo (orientation cube) ===== */
+
+FORGE.Gizmos = {
+  init() {
+    // The orientation gizmo in top-right of viewport
+    this._buildOrientationGizmo();
+  },
+  
+  _buildOrientationGizmo() {
+    const container = document.getElementById('viewport-gizmo');
+    if (!container) return;
+    
+    container.style.cssText = `
+      position: absolute;
+      top: 36px;
+      right: 12px;
+      width: 80px;
+      height: 80px;
+      z-index: 10;
+      pointer-events: auto;
+    `;
+    
+    // Create a mini Three.js scene for the gizmo
+    const canvas = document.createElement('canvas');
+    canvas.width = 80;
+    canvas.height = 80;
+    canvas.style.cssText = 'width:80px;height:80px;cursor:pointer;border-radius:50%;';
+    container.appendChild(canvas);
+    
+    // We'll draw a simple CSS/SVG gizmo instead of a second Three.js scene for performance
+    this._drawGizmo(canvas);
+    
+    // Update gizmo orientation each frame
+    const update = () => {
+      requestAnimationFrame(update);
+      if (FORGE.Renderer && FORGE.Renderer.camera) {
+        this._drawGizmo(canvas);
+      }
+    };
+    update();
+    
+    // Click to set view
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      
+      // Determine which axis was clicked based on position
+      if (Math.abs(x) > Math.abs(y)) {
+        if (x > 0) FORGE.Renderer.setViewCamera('right');
+        else FORGE.Renderer.setViewCamera('front');
+      } else {
+        if (y < 0) FORGE.Renderer.setViewCamera('top');
+        else FORGE.Renderer.setViewCamera('perspective');
+      }
+    });
+  },
+  
+  _drawGizmo(canvas) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const r = 30;
+    
+    ctx.clearRect(0, 0, w, h);
+    
+    // Background circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(13,13,26,0.7)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(100,100,150,0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    
+    if (!FORGE.Renderer || !FORGE.Renderer.camera) return;
+    
+    // Get camera rotation
+    const cam = FORGE.Renderer.camera;
+    const mat = cam.matrixWorldInverse;
+    
+    // Transform axes through camera view matrix
+    const axes = [
+      { label: 'X', color: '#f44336', dir: [1, 0, 0] },
+      { label: 'Y', color: '#4caf50', dir: [0, 1, 0] },
+      { label: 'Z', color: '#2196f3', dir: [0, 0, 1] }
+    ];
+    
+    const projected = axes.map(axis => {
+      const [x, y, z] = axis.dir;
+      // Apply camera rotation (just the rotation part)
+      const px = mat.elements[0] * x + mat.elements[4] * y + mat.elements[8] * z;
+      const py = mat.elements[1] * x + mat.elements[5] * y + mat.elements[9] * z;
+      const pz = mat.elements[2] * x + mat.elements[6] * y + mat.elements[10] * z;
+      return { ...axis, px: px * r, py: -py * r, pz };
+    });
+    
+    // Sort by depth (draw back-to-front)
+    projected.sort((a, b) => a.pz - b.pz);
+    
+    for (const axis of projected) {
+      const alpha = axis.pz > 0 ? 1 : 0.3;
+      
+      // Line
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + axis.px, cy + axis.py);
+      ctx.strokeStyle = axis.color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      
+      // Dot/label
+      ctx.beginPath();
+      ctx.arc(cx + axis.px, cy + axis.py, 6, 0, Math.PI * 2);
+      ctx.fillStyle = axis.color;
+      ctx.fill();
+      
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 7px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(axis.label, cx + axis.px, cy + axis.py);
+    }
+    
+    ctx.globalAlpha = 1;
+  }
+};
+
+/* ===== FORGE ENGINE — App Initialization ===== */
+
+FORGE.Editor = {
+  showModal(title, html, onMount) {
+    const overlay = document.getElementById('modal-overlay');
+    const titleEl = document.getElementById('modal-title');
+    const body = document.getElementById('modal-body');
+    
+    titleEl.textContent = title;
+    body.innerHTML = html;
+    overlay.style.display = 'flex';
+    
+    if (onMount) onMount(body);
+  },
+  
+  hideModal() {
+    document.getElementById('modal-overlay').style.display = 'none';
+  }
+};
+
+// Modal close button
+document.getElementById('modal-close').addEventListener('click', () => FORGE.Editor.hideModal());
+document.getElementById('modal-overlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) FORGE.Editor.hideModal();
+});
+
+// Bottom panel tab switching
+document.querySelectorAll('#panel-bottom .p-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#panel-bottom .p-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#panel-bottom .tab-content').forEach(c => {
+      c.style.display = 'none';
+      c.classList.remove('active-tab');
+    });
+    tab.classList.add('active');
+    const content = document.getElementById('tab-' + tab.dataset.tab);
+    if (content) { content.style.display = 'flex'; content.classList.add('active-tab'); }
+  });
+});
+
+// ---- BOOT ----
+(async function boot() {
+  const bar = document.getElementById('load-bar');
+  const status = document.getElementById('load-status');
+  
+  try {
+    // Initialize renderer (loads Three.js)
+    await FORGE.Renderer.init(document.getElementById('viewport-canvas'));
+    bar.style.width = '90%';
+    status.textContent = 'Setting up editor...';
+    
+    // Initialize assets DB
+    await FORGE.Assets.init();
+    
+    // Initialize input
+    FORGE.Input.init();
+    
+    // Initialize physics
+    FORGE.Physics.init();
+    
+    // Initialize editor modules
+    FORGE.Menubar.init();
+    FORGE.Hierarchy.init();
+    FORGE.Inspector.init();
+    FORGE.Viewport.init();
+    FORGE.Console.init();
+    FORGE.AssetsPanel.init();
+    FORGE.ScriptEditor.init();
+    FORGE.Resize.init();
+    FORGE.Toolbar.init();
+    FORGE.Gizmos.init();
+    
+    bar.style.width = '95%';
+    
+    // Try loading saved project, or create default
+    if (!FORGE.Project.loadFromLocalStorage()) {
+      FORGE.Project.scene = FORGE.Scene.createDefault();
+      FORGE.Events.emit('scene:loaded');
+    }
+    
+    bar.style.width = '100%';
+    status.textContent = 'Complete!';
+    
+    // Hide loading screen, show app
+    setTimeout(() => {
+      document.getElementById('loading-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      
+      // Trigger initial resize
+      FORGE.Renderer._onResize();
+      FORGE.Renderer.rebuildScene();
+      
+      FORGE.Events.emit('console:log', 'info', '⚡ ForgeEngine v0.1.0 initialized');
+      FORGE.Events.emit('console:log', 'info', 'Scene loaded with ' + 
+        (FORGE.Project.scene ? FORGE.Project.scene.getAllEntities().length : 0) + ' entities');
+    }, 400);
+    
+  } catch (err) {
+    status.textContent = 'Error: ' + err.message;
+    status.style.color = '#f44';
+    console.error('Boot error:', err);
+  }
+})();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a0082150ab8c7514',t:'MTc3OTU4MTk4MA=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
